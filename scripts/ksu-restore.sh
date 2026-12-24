@@ -41,7 +41,26 @@ if [ "$KO_MD5" != "ecceb39d686bdb2592fcd0af0f8d779c" ]; then
 fi
 
 echo "[*] 正在加载 ksu-a13.ko ..."
-(STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms $T/kernel-syms.txt >/dev/null 2>&1 &)
+(STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms $T/kernel-syms.txt >/dev/null 2>&1) &
+KPID=$!
+
+explain_fail() {
+    if grep -q 'finit_module=-1' $T/exp5.log 2>/dev/null; then
+        echo "[!] 失败原因：SELinux 已临时切 Permissive，但内核拒绝加载模块（modules_disabled 写入未命中或模块校验失败），子进程已恢复 Enforcing。"
+    elif grep -q 'verify: enforce=' $T/exp5.log 2>/dev/null; then
+        echo "[!] 失败原因：三处内核写入未命中（SELinux 仍为 Enforcing），已自动中止，未加载模块。"
+    elif grep -q 'module gate still closed' $T/exp5.log 2>/dev/null; then
+        echo "[!] 失败原因：SELinux 临时切 Permissive 成功，但 modules_disabled 写入未命中（探针 EPERM），已中止并恢复 Enforcing。"
+    elif grep -q 'module pre-patch failed' $T/exp5.log 2>/dev/null; then
+        echo "[!] 失败原因：模块预修补失败，已中止，未加载模块。"
+    elif grep -q 'caps incomplete' $T/exp5.log 2>/dev/null; then
+        echo "[!] 失败原因：子进程 capability 提权未完成，已中止。"
+    elif grep -q 'KASLR leak failed' $T/exp5.log 2>/dev/null; then
+        echo "[!] 失败原因：KASLR 内核地址泄漏失败，已中止。"
+    else
+        echo "[!] 失败原因：加载进程提前退出，详见下方日志。"
+    fi
+}
 
 i=0
 while [ $i -lt 45 ]; do
@@ -71,8 +90,34 @@ while [ $i -lt 45 ]; do
         rm -f exp5.log cve99491.*.out dump.txt go.flag
         exit $RESULT
     fi
+    if ! kill -0 $KPID 2>/dev/null; then
+        sleep 1
+        if grep -q '^kernelsu ' /proc/modules 2>/dev/null; then
+            sleep 2
+            echo "[+] 加载成功"
+            RESULT=0
+            if timeout 3 /system/bin/su -c id 2>/dev/null | grep -q 'uid=0'; then
+                /system/bin/su -c id
+            elif [ -x $T/ksu-grant ] && [ -x $T/ksud ] && [ -x $T/ksu-setlabel ]; then
+                echo "[*] 首次部署：授权并安装 ksud 用户态 ..."
+                $T/ksu-grant sh -c "mkdir -p /data/adb /data/adb/ksu/bin; cp $T/ksud /data/adb/ksud; chmod 755 /data/adb/ksud; $T/ksu-setlabel /data/adb/ksud u:object_r:ksu_file:s0; /data/adb/ksud install" 2>&1 | tail -6
+                sleep 1
+                timeout 3 /system/bin/su -c id 2>&1 | grep -q 'uid=0' && /system/bin/su -c id || { echo "[-] 模块已加载，但 su 仍不可用"; RESULT=1; }
+            else
+                echo "[!] 模块已加载，但 su 尚不可用"; RESULT=1
+            fi
+            rm -f exp5.log cve99491.*.out dump.txt go.flag
+            exit $RESULT
+        fi
+        echo "[-] 加载进程在 ${i} 秒内退出，模块未加载"
+        explain_fail
+        echo "----- ksu-load 日志末尾 -----"
+        tail -n 25 $T/exp5.log 2>/dev/null
+        exit 1
+    fi
 done
 
-echo "[-] 超时：模块未加载，日志如下"
+echo "[-] 超时（45 秒）：模块未加载，日志如下"
+explain_fail
 tail -n 20 $T/exp5.log 2>/dev/null
 exit 1

@@ -51,10 +51,10 @@ public class MainActivity extends Activity {
             "ksud", "ksu-grant", "ksu-setlabel"
     };
     private static final String[] MD5S = {
-            "42079f0a20a2c19a38657f12a578ffef",
+            "41acae658bbd762a1016f3c61d6e7207",
             "ecceb39d686bdb2592fcd0af0f8d779c",
             "9a2bff3994bedc86f54f023ffc1a1831",
-            "18542f5d4b1a00f307209654c9162b7a",
+            "e9a4a31c13bf33fdd05e1d41c76f70f5",
             "b49d0170c23978ef507378a39fe6f048",
             "445a932ec5cb889541c17681c4c85af6",
             "30dbe28701330615742ded5175166350"
@@ -660,7 +660,10 @@ public class MainActivity extends Activity {
         return r;
     }
 
+    private final StringBuilder lastExecOut = new StringBuilder();
+
     private int execStreaming(String cmd) throws Exception {
+        lastExecOut.setLength(0);
         Process p = newProcess(new String[]{"sh", "-c", cmd});
         try { p.getOutputStream().close(); } catch (Throwable ignored) {}
         InputStream is = p.getInputStream();
@@ -671,11 +674,13 @@ public class MainActivity extends Activity {
             cur.append(new String(buf, 0, n, StandardCharsets.UTF_8));
             int idx;
             while ((idx = cur.indexOf("\n")) >= 0) {
-                appendLog(cur.substring(0, idx + 1));
+                String line = cur.substring(0, idx + 1);
+                appendLog(line);
+                lastExecOut.append(line);
                 cur.delete(0, idx + 1);
             }
         }
-        if (cur.length() > 0) appendLog(cur.toString() + "\n");
+        if (cur.length() > 0) { appendLog(cur.toString() + "\n"); lastExecOut.append(cur).append("\n"); }
         int code = -1;
         try { code = p.waitFor(); } catch (Throwable ignored) {}
         return code;
@@ -800,10 +805,18 @@ public class MainActivity extends Activity {
                     showResult(true, "成功：uid=0 / u:r:ksu:s0，临时 Root 已生效。\n现在可以点「③ 打开管理器」授权其他 App。");
                     appendLog("[+] 成功：临时 Root 已就绪。\n");
                 } else {
-                    failReason = "模块未加载或 su 不可用（退出码 " + code + "）";
-                    setStep("失败：" + failReason + "。本次开机请勿重试，重启后再来。");
-                    showResult(false, "失败：" + failReason + "\n本次开机不要再试（再触发 UAF 可能 panic），重启后点②再来一次。");
-                    appendLog("[-] 失败：" + failReason + "\n");
+                    String detail = "";
+                    boolean took = false;
+                    for (String line : lastExecOut.toString().split("\n")) {
+                        if (line.contains("失败原因：")) { detail = line.substring(line.indexOf("失败原因：") + 5).trim(); took = true; break; }
+                        if (line.contains("已经尝试过加载")) { detail = "本次开机已经尝试过，请重启设备后再试。"; took = true; break; }
+                    }
+                    String head = code == 2 || !took ? "未加载" : "本次尝试未成功";
+                    failReason = (detail.isEmpty() ? ("模块未加载或 su 不可用（退出码 " + code + "）") : detail);
+                    setStep("失败：" + failReason);
+                    showResult(false, (took ? "失败：" : "失败（退出码 " + code + "）：") + failReason +
+                            "\n本次开机不要再点②（再触发 UAF 可能 panic），重启后再试一次。");
+                    appendLog("[-] 失败：" + failReason + "（退出码 " + code + "）\n");
                 }
             } catch (Throwable t) {
                 failReason = String.valueOf(t);

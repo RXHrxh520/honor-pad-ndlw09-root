@@ -161,7 +161,8 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 `app/` 目录提供一款 Android 客户端：**最低 Android 10（API 29），最高 Android 17（API 37）**。App 内置 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh` 等全部运行文件，通过 **Shizuku**（由本地 adb / 无线调试启动的 shell 通道）在本机直接执行，不再需要电脑或公网 adb。
 
-- 构建：`cd app && gradle assembleDebug`（需 Android SDK Platform 37、JDK 17+、Gradle 9.8+）
+- 下载：最新签名 APK（包名 `rxh.ndlw09.root`，应用名「临时root」）见 [Releases](https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest)
+- 构建：`cd app && gradle assembleRelease`（需 Android SDK Platform 37、JDK 17+、Gradle 9.8+；正式签名配置放 `app/local.properties`，模板见 `app/local.properties.example`）
 - 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」
 - 脚本遵守「同一次开机只尝试一次」守卫，失败后请重启再试
 
@@ -180,10 +181,10 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 ## 参与贡献 / 归档说明
 
-本项目**只维护这一版**（只覆盖 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`），且**仓库已归档（Archived）**：
+本项目**只维护这一版**（只覆盖 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`），仓库已解除归档、保持最新可用：
 
-- **归档后不再处理 Issue / PR**，也不接受任何其他机型 / 其他内核版本的适配请求；
-- 发现问题请自行 **Fork** 修正，无需等待作者回复或合并；
+- 只接受与本机型 / 本内核相关的 Issue / PR，不接受其他机型或其他内核版本的适配请求；
+- 发现问题欢迎提 Issue 或 PR，也可自行 **Fork** 修正；
 - 安全问题请私下联系作者，不要在公开 Issue 里贴利用细节。
 
 ## 开源协议

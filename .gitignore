@@ -2,7 +2,6 @@
 *.o
 *.out
 *.log
-/ksu-load
 /exp
 build/
 
