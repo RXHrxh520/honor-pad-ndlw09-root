@@ -50,18 +50,26 @@ while [ $i -lt 45 ]; do
     if grep -q '^kernelsu ' /proc/modules 2>/dev/null; then
         sleep 2
         echo "[+] 加载成功"
-        if /system/bin/su -c id 2>/dev/null | grep -q 'uid=0'; then
+        if timeout 3 /system/bin/su -c id 2>/dev/null | grep -q 'uid=0'; then
             /system/bin/su -c id
+            RESULT=0
         elif [ -x $T/ksu-grant ] && [ -x $T/ksud ] && [ -x $T/ksu-setlabel ]; then
             echo "[*] 首次部署：授权并安装 ksud 用户态 ..."
             $T/ksu-grant sh -c "mkdir -p /data/adb /data/adb/ksu/bin; cp $T/ksud /data/adb/ksud; chmod 755 /data/adb/ksud; $T/ksu-setlabel /data/adb/ksud u:object_r:ksu_file:s0; /data/adb/ksud install" 2>&1 | tail -6
             sleep 1
-            /system/bin/su -c id 2>&1
+            if timeout 3 /system/bin/su -c id 2>&1 | grep -q 'uid=0'; then
+                /system/bin/su -c id
+                RESULT=0
+            else
+                echo "[-] 模块已加载，但 su 仍不可用"
+                RESULT=1
+            fi
         else
             echo "[!] 模块已加载，但 su 尚不可用且缺少 ksud/ksu-grant/ksu-setlabel（见 docs/USAGE.md 第 5 节）"
+            RESULT=1
         fi
         rm -f exp5.log cve99491.*.out dump.txt go.flag
-        exit 0
+        exit $RESULT
     fi
 done
 
