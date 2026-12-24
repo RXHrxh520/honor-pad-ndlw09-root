@@ -1,0 +1,98 @@
+# 开源协议与第三方组件说明（THIRD_PARTY_NOTICES）
+
+本文件专门用来说明：**哪些东西是我们自己的、按 MIT 协议用；哪些东西来自别人、必须遵循人家的协议。** 两者不要混为一谈。
+
+一句话版本：**仓库里的原创部分（文档、恢复脚本、小工具）是 MIT；`exploit/` 下的利用代码和 `lkm/` 下的内核模块来自上游开源项目，按它们各自原有的协议（GPL-2.0 等）分发，版权属于原作者。**
+
+---
+
+## 1. 协议适用范围总表
+
+| 范围 | 文件 / 目录 | 协议 | 版权 / 来源 | 能不能商用 / 修改后怎么发 |
+|---|---|---|---|---|
+| **本仓库原创** | `README.md`、`docs/`、`THIRD_PARTY_NOTICES.md`、`scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`、`.gitignore` | **MIT**（见仓库根目录 `LICENSE`） | Copyright (c) 2026 软小寒 | 可以自由使用、修改、再分发，保留版权声明即可 |
+| **派生自上游的研究代码** | `exploit/exp.c`、`exploit/ko_patch.c`、`exploit/ksu_boot.c`、`exploit/ksu_boot.h`、`exploit/vuln_precheck.h` | **GPL-2.0-only**（文件头 SPDX 已标注） | Copyright (C) 2026 woshigenm，由软小寒修改适配 NDL-W09 | 可以自由使用、修改、再分发；**再分发修改版必须同样以 GPL-2.0 开源并保留版权声明** |
+| **KernelSU 内核模块** | `lkm/ksu-a13.ko`（已打结构体补丁）、`lkm/ksu-a13.orig.ko`（未改动原版） | **GPL-2.0** | KernelSU / SukiSU-Nova v3.0.0，Copyright (C) KernelSU 作者及贡献者 | 遵循 GPL-2.0；对应源码见下方第 4 节 |
+| **内核符号表数据** | `lkm/kernel-syms.txt` | **GPL-2.0**（随内核符号数据） | 由本机 `vmlinux` 提取，只有符号名与地址，不含设备私有数据 | 属于内核衍生的数据表，随本项目按 GPL-2.0 对待 |
+| **厂商内核产物（仅 Release 附件，不在 git 源码树里）** | `boot-155.img`、`kernel-5.15.194-Image`、`kernel-5.15.194-vmlinux.elf`、`kernel-5.15.194-btf.bin` | 内核主体 **GPL-2.0**；厂商驱动/固件部分版权归 **荣耀（HONOR）** | 从荣耀官方公开 OTA 全量包（`update.hihonorcdn.com`）原样提取，**未做任何修改** | 仅供同机型学习研究、恢复用途；请勿商用或二次分发为自有作品 |
+| **用户态组件（只给链接，不在仓库里放二进制）** | SukiSU-Nova 管理器 APK、`ksud-aarch64-linux-android` | **GPL-2.0 / GPL-3.0**（见上游仓库） | SukiSU-Nova / KernelSU 官方 Release | 请到上游官方 Release 下载，遵循上游协议 |
+
+> ⚠️ **注意**：仓库根目录的 `LICENSE` 只覆盖「本仓库原创部分」。`exploit/` 和 `lkm/` 里文件的许可证以**各自文件头部的 SPDX 标注**以及本文件为准。因为 GPL-2.0 具有传染性，如果你把 `exploit/` 的代码拿来改了再发布，那一份也必须以 GPL-2.0 发布。
+
+---
+
+## 2. 本仓库原创部分（MIT）
+
+- `README.md`、`docs/FILES.md`、`docs/USAGE.md`、`THIRD_PARTY_NOTICES.md`
+- `scripts/ksu-restore.sh`（设备端一键恢复脚本）
+- `scripts/ksu-grant.c`（小工具：reboot magic 拿 fd + ioctl `GRANT_ROOT`）
+- `scripts/ksu-setlabel.c`（小工具：给文件打 `u:object_r:ksu_file:s0` 标签）
+
+MIT 完整正文见根目录 [`LICENSE`](LICENSE)。你可以随便用、随便改、随便发，甚至商用，只要保留「Copyright (c) 2026 软小寒」这句话。
+
+---
+
+## 3. 派生自上游的研究代码（GPL-2.0-only）
+
+| 文件 | 上游 | 我们改了什么 |
+|---|---|---|
+| `exploit/exp.c` | [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491) | 适配本机内核：打印前缀改成 `ksu-load`，串接 KernelSU stage、补全 kmsg 捕获与多轮偏移修正 |
+| `exploit/ko_patch.c` | 同仓库 `src/ko_patch.c`（上游注明其源自同作者项目 `CVE-2026-98260`，那部分最初以 MIT 发布） | 函数 `main` 改名为 `ko_patch_cli`，按运行时 KASLR slide 重写 ko 重定位；本仓库副本文件头按上游当前版本标为 GPL-2.0-only，**两种协议兼容，我们按文件头 GPL-2.0-only 再分发** |
+| `exploit/ksu_boot.c` | 同仓库 `src/ksu_boot25.c` 等 | 适配 NDL-W09：`finit_module` 成功后 crown 管理器、装 `ksud`、发 `GRANT_ROOT` |
+| `exploit/ksu_boot.h`、`exploit/vuln_precheck.h` | 同仓库 | 原样沿用 / 少量适配 |
+
+上游仓库整体以 **GPL-2.0** 发布（`LICENSE` 为 GNU GPL v2 全文），以上文件头部均有 `SPDX-License-Identifier: GPL-2.0-only` 与 `Copyright (C) 2026 woshigenm` 声明，**我们没有删除这些声明**。
+
+---
+
+## 4. KernelSU 内核模块（GPL-2.0）
+
+| 项 | 说明 |
+|---|---|
+| 文件 | `lkm/ksu-a13.ko`（已适配本机）、`lkm/ksu-a13.orig.ko`（未改动原版） |
+| 来源 | SukiSU-Nova v3.0.0 的 `android13-5.15` 构建产物（`ksu` 模块），上游为 KernelSU |
+| 许可证 | GPL-2.0（KernelSU 项目协议） |
+| 是否修改 | `ksu-a13.ko` 在二进制层面打了三组结构体偏移补丁：① `inode.i_fsnotify_marks` 0x2c0→0x2a0；② `task_struct` 整体 +0x70；③ `crypto_shash` 内 `crypto_tfm` 0x80→0x40。改动点全部记录在公开文档里 |
+| 对应源码获取 | 上游源码：<https://github.com/SukiSU-Ultra/SukiSU-Nova>（tag `v3.0.0`）；本仓库的改动以文档描述的偏移补丁形式给出，可据此复现；`ksu-a13.orig.ko` 就是未改动的原始构建产物，可自行对比 |
+| 用户态 `ksud` | 建议到 SukiSU-Nova v3.0.0 官方 Release 下载 `ksud-aarch64-linux-android`，本仓库不放该二进制 |
+
+---
+
+## 5. 厂商内核产物（Release 附件）
+
+发布到 GitHub Release 的以下文件是**从荣耀官方公开 OTA 包原样提取**的，没有改动过任何字节，也没有做过任何个人化：
+
+| 附件名 | 原始来源 | 说明 | 排查结果 |
+|---|---|---|---|
+| `boot-155.img` | OTA `boot` 分区镜像 | 含内核 + ramdisk，`bootimg` 头 cmdline 为空 | 无 IMEI / 序列号 / MAC / 账号 / 机型用户数据 |
+| `kernel-5.15.194-Image` | 从 boot.img 解出的原始 arm64 `Image` | 内核本体 | 同上 |
+| `kernel-5.15.194-vmlinux.elf` | 由 Image 还原的未 strip ELF | 调试符号 / kallsyms 分析用 | 同上 |
+| `kernel-5.15.194-btf.bin` | 从 vmlinux 抽出的 BTF 类型信息 | 结构体偏移核对用 | 同上 |
+
+排查方式与结论见 `docs/FILES.md` 末尾「敏感信息排查记录」：对 4 个文件做了关键字扫描（IMEI/MEID/serialno/MAC/OAID/UDID/EMUI/MagicOS/HONOR/账号等）、15 位纯数字扫描、MAC 格式扫描、邮箱扫描。结果仅命中 Linux 内核通用字符串、占位符（`222222222222222`、`666666666666666`、`999999999999999`、`076666666666666`）、全零 MAC（`00:00:00:00:00:00`）以及上游开源作者邮箱（`linux-usb@vger.kernel.org`、`Jason@zx2c4.com` 等）。**不含任何本机个人数据，也无荣耀机型指纹 / EMUI 标识字符串。**
+
+内核主体按 GPL-2.0 分发；荣耀自有的驱动与固件部分版权归荣耀所有，本仓库仅出于同机型学习研究目的原样转载，**请勿商用、请勿抹去版权后二次分发**。
+
+---
+
+## 6. 上游组件一览（致谢）
+
+| 组件 | 版本 / 说明 | 协议 | 地址 |
+|---|---|---|---|
+| **CVE-2026-99491**（woshigenm） | 本方案利用链的来源（HID wacom sibling `input_dev` UAF） | GPL-2.0 | <https://github.com/woshigenm/CVE-2026-99491> |
+| **CVE-2026-98260**（woshigenm） | `ko_patch` 工具最初来源 | MIT | 同作者项目 |
+| **KernelSU** | 内核级 root 框架 | GPL-2.0 | <https://github.com/tiann/KernelSU> |
+| **SukiSU-Nova** | 提供 `android13-5.15` ko 与管理器 v3.0.0（build 35000） | GPL-2.0 / GPL-3.0 | <https://github.com/SukiSU-Ultra/SukiSU-Nova> |
+| **Linux Kernel 5.15.194** | 目标内核 | GPL-2.0 | <https://www.kernel.org> |
+
+---
+
+## 7. 我不保留 / 不提供的东西
+
+- 不提供其他机型的 ko、偏移表、符号表（本项目只维护这一版，原因见 README 的维护范围声明）。
+- 不提供 SukiSU 管理器 APK 与 `ksud` 二进制（请走上游官方 Release）。
+- 不提供任何绕过设备所有权的手段；本项目只用于自有设备的内核研究。
+
+---
+
+*本文件最后更新：2026-12-24*

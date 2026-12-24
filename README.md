@@ -1,120 +1,221 @@
-# honor-pad-ndlw09-root
+<p align="center">
+  <img src="https://count.getloli.com/get/@RXHrxh520.honor-pad-ndlw09-root?theme=moebooru" alt="" height="72">
+</p>
 
-**荣耀平板 X8a（HONOR Pad X8a，型号 NDL-W09）— 基于 CVE-2026-99491 的 KernelSU late-load LKM 方案**
+<h1 align="center">honor-pad-ndlw09-root</h1>
 
-MagicOS 10 / Android 16 / 内核 `5.15.194-android13-8-gd599c0bde165` / Bootloader 锁死。
+<p align="center">
+  <b>荣耀平板 X8a（HONOR Pad X8a / NDL-W09）内核级 Root 方案 —— 一次跑通，重启一条脚本恢复</b><br>
+  <sub>MagicOS 10.0.0.155 · Android 16 · 内核 5.15.194-android13-8-gd599c0bde165 · Bootloader 锁死 · 不刷机不改分区</sub><br>
+  <sub>基于 CVE-2026-99491 + KernelSU / SukiSU-Nova v3.0.0 LKM（late-load 内存态）</sub>
+</p>
 
-> 本项目仅用于本机自有设备的内核研究与 Root 可行性验证，不提供任何绕过设备所有权或破解他人设备的能力。刷机/利用有变砖风险，后果自负。
+<p align="center">
+  <a href="https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest"><b>⬇ 下载最新 Release（四件套 + 内核产物）</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/USAGE.md">使用手册</a>
+  &nbsp;·&nbsp;
+  <a href="docs/FILES.md">文件说明（防瞎跑）</a>
+  &nbsp;·&nbsp;
+  <a href="THIRD_PARTY_NOTICES.md">协议与第三方</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/stars/RXHrxh520/honor-pad-ndlw09-root?style=social" alt="Stars">
+  <img src="https://img.shields.io/github/downloads/RXHrxh520/honor-pad-ndlw09-root/total?style=social" alt="Downloads">
+  <br>
+  <img src="https://img.shields.io/github/v/release/RXHrxh520/honor-pad-ndlw09-root?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=brightgreen" alt="Release">
+  <img src="https://img.shields.io/github/license/RXHrxh520/honor-pad-ndlw09-root?color=brightgreen" alt="License">
+  <img src="https://img.shields.io/badge/Android-16-3DDC84?logo=android&logoColor=white" alt="Platform">
+  <img src="https://img.shields.io/badge/Kernel-5.15.194--android13--8-blue" alt="Kernel">
+  <img src="https://img.shields.io/badge/%E8%AE%BE%E5%A4%87-HONOR%20Pad%20X8a%20NDL--W09-ff69b4" alt="Device">
+  <img src="https://img.shields.io/github/last-commit/RXHrxh520/honor-pad-ndlw09-root?color=ff69b4" alt="Last Commit">
+</p>
 
 ---
 
-## 这是什么
+> [!IMPORTANT]
+> **官方发布说明 · 维护范围声明（请务必读完）**
+>
+> **本项目只维护这一版，不会发布其他版本。** 本仓库是围绕 **HONOR Pad X8a（NDL-W09）+ MagicOS 10.0.0.155 + 内核 `5.15.194-android13-8-gd599c0bde165`** 这一组固定环境做的一次性内核研究成果，**只针对这一组固件组合编写与验证，仅此一版**：
+> - **不会**发布适配其他机型、其他系统版本、其他内核版本、其他构建号的后续版本或分支；
+> - **不会**功能迭代、不承诺持续维护、不接受其他机型的适配请求；
+> - 如果你的内核版本不是 `5.15.194-android13-8-gd599c0bde165`，本仓库的 `.ko`、符号表、偏移补丁**全部不适用**，**请勿套用**，硬跑可能黑屏 / 反复重启。
+>
+> **发布渠道**：只通过 GitHub **RXHrxh520/honor-pad-ndlw09-root** 的 Releases 发布。其它同名仓库、网盘、下载站、镜像站均非本人发布；自行编译请标注「非官方构建」，不要使用官方标识。请核对 Release 发布者与 SHA-256。
+>
+> **协议分两层**：本仓库原创部分（文档、恢复脚本、小工具）用 **MIT**，可放心使用；`exploit/` 与 `lkm/` 来自上游开源项目，按各自 **GPL-2.0** 协议分发 —— 详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-这台平板 BL 锁死、系统分区 dm-verity + erofs 只读，无法通过修改 boot/vendor_boot 获得持久化 root。
-本仓库把整条 **运行期 late-load 路线** 固化了下来：
+## 这是干什么用的
 
-1. **临时 root**：利用 CVE-2026-99491（HID wacom sibling `input_dev` UAF，经 `/dev/uhid` 从 `shell` 域触发），拿到内核任意写能力；
-2. **拉宽加载窗口**：通过写 `selinux_state` 内存进入 permissive（`/sys/fs/selinux/enforce` 写需 CAP_MAC_ADMIN 会被 SELinux 拒绝），临时清 `sig_enforce` / `modules_disabled`，完成 `finit_module` 后再恢复 Enforcing；
-3. **加载 KernelSU LKM**：使用 SukiSU-Nova v3.0.0 的 `android13-5.15` 模块，但该 ko 编译头文件与目标内核结构体布局不一致，本项目给 ko 打了三组结构体偏移补丁（`inode.i_fsnotify_marks`、`task_struct` 整体 +0x70、`crypto_shash` 内 `crypto_tfm` 偏移）；
-4. **收尾**：模块 init 完成 manager crown（uid 自动识别 SukiSU 管理器）、`allow_shell=1`，随后安装 `/data/adb/ksud`（`u:object_r:ksu_file:s0` 标签）并 `ksud install`；
-5. **验证**：`su -c id` → `uid=0(root) ... context=u:r:ksu:s0`，`su -v` → `3.0.0:KernelSU`。
+这台荣耀平板 X8a 的 Bootloader 是锁死的，`/system` 是 erofs + dm-verity 只读分区 —— 常规的「刷个改过的 boot.img」「装个 Magisk」这条路**走不通**，也没有任何现成的、针对这台机器内核版本的 root 方案。
 
-## 状态
+本项目把一路调通的**运行期 late-load 方案**完整固化下来：
 
-| 项 | 值 |
+- 用 **CVE-2026-99491** 拿到内核任意写，临时打开 permissive 窗口；
+- 把已适配本机内核的 **KernelSU 模块**（SukiSU-Nova v3.0.0 的 `android13-5.15` ko，已打三处结构体偏移补丁）灌进内核；
+- 管理器正常授权，`su -c id` 变 `uid=0(root) / u:r:ksu:s0`，得到**真 root**。
+
+**不刷机、不改任何系统分区、不联网、不需要远程协助。** 每次重启平板后 root 会消失（内存态），在 `adb shell` 里跑一条 `ksu-restore.sh` 就回来了 —— 四件套一直留在 `/data/local/tmp`，不用重推。
+
+## 适用设备与系统（严格匹配）
+
+| 项 | 要求 |
 |---|---|
-| 设备 | HONOR Pad X8a (NDL-W09) |
-| 系统 | MagicOS 10.0.0.155 / Android 16 |
-| 内核 | 5.15.194-android13-8-gd599c0bde165 (aarch64) |
-| BL | 锁死，`/system` 等 dm-verity + erofs 只读 |
-| Root 形态 | late-load LKM，运行期有效；真重启后需重跑恢复脚本 |
-| SELinux | 启动 Enforcing；仅在加载模块的窗口内临时 permissive，之后恢复 |
-| 已验证 | `su -c id` → uid 0 / `u:r:ksu:s0`，`su -v` → 3.0.0:KernelSU |
-| 稳定性 | 当前流程一次走通，无 oops，无重启 |
+| 设备 | HONOR Pad X8a，型号 **NDL-W09**（aarch64） |
+| 系统 | **MagicOS 10.0.0.155** / Android 16 |
+| 内核 | **`5.15.194-android13-8-gd599c0bde165`**（`adb shell uname -r` 必须完全一致） |
+| Bootloader | 锁死（`ro.boot.flash.locked=1`），不做修改 |
+| 系统分区 | erofs + dm-verity 只读，不做修改 |
+| 已验证 | `su -c id` → `uid=0(root) context=u:r:ksu:s0`；`su -v` → `3.0.0:KernelSU` |
 
-## 目录结构
+## 它是怎么工作的（一步看懂）
 
-```
-honor-pad-ndlw09-root/
-├── exploit/
-│   ├── exp.c                  # CVE-2026-99491 完整利用 + KernelSU stage 串接
-│   ├── ksu_boot.c             # KSU stage：ko 滑移重定位、安装 ksud、GRANT_ROOT
-│   ├── ko_patch.c             # 按运行时 KASLR slide 重写 ko 重定位
-│   ├── ksu_boot.h
-│   └── vuln_precheck.h        # 漏洞前置检查
-├── lkm/
-│   ├── ksu-a13.ko             # 已适配本机内核的 KernelSU 模块（可直接用）
-│   ├── ksu-a13-unpatched.ko   # 未打结构体补丁的原始模块（对照用）
-│   └── ko-syms.txt            # 5.15.194 内核符号表（link-time 地址）
-├── scripts/
-│   ├── ksu-restore.sh         # 设备端一键恢复（重启后在 adb shell 里跑）
-│   ├── ksu_grant.c            # 小工具：reboot magic 拿 fd + ioctl GRANT_ROOT
-│   ├── setlabel.c             # 小工具：给文件打 u:object_r:ksu_file:s0 标签
-│   └── 使用说明.txt
-├── LICENSE                    # MIT
-└── README.md
-```
+1. **触发漏洞**：CVE-2026-99491，HID wacom sibling `input_dev` 的 UAF，从 `shell` 域经 `/dev/uhid` 触发，拿到内核任意写；
+2. **拉宽加载窗口**：改 `selinux_state` 临时进入 permissive（`/sys/fs/selinux/enforce` 写需要 `CAP_MAC_ADMIN`，会被 SELinux 拒绝），临时清 `sig_enforce` / `modules_disabled`；
+3. **适配模块**：上游 `android13-5.15` 的 ko 与这颗内核结构体布局不一致，补三组偏移 —— ① `inode.i_fsnotify_marks` `0x2c0→0x2a0`；② `task_struct` 整体 `+0x70`（13 组字段映射 + `signal`/`thread_node`/`tasks`/`pid`/`real_parent`/`parent`/`cred`/`comm`）；③ `crypto_shash` 内 `crypto_tfm` `0x80→0x40`（`0x91020261→0x91010261`）；`ko_patch` 按运行时 **KASLR slide** 重写重定位；
+4. **加载 + 收尾**：`finit_module` 成功后模块 init 自动 crown 管理器（uid 自动识别）、`allow_shell=1`；安装 `/data/adb/ksud`（标签 `u:object_r:ksu_file:s0`）并 `ksud install`；
+5. **还原现场**：窗口结束恢复 SELinux Enforcing，正常使用。
 
-## 使用（设备端，重启后恢复 root）
+## 三步上手
 
-设备端 `/data/local/tmp` 放好四件套即可，无需联网/远程协助：
+### 第一步：核对内核版本（不一致就停手）
 
 ```sh
-# 已在设备上时（adb shell 内）
-adb shell sh /data/local/tmp/ksu-restore.sh
+adb shell uname -r
+# 必须输出：5.15.194-android13-8-gd599c0bde165
 ```
 
-从零开始（任意电脑）：
+### 第二步：下载 Release，把四件套推到 `/data/local/tmp`
 
 ```sh
-adb push lkm/ksu-a13.ko /data/local/tmp/ksu-a13.ko
-adb push scripts/ksu-restore.sh /data/local/tmp/ksu-restore.sh
-# ksu-load 由 exploit/ 编译得到（见下）
-adb push ksu-load /data/local/tmp/ksu-load
-adb push lkm/ko-syms.txt /data/local/tmp/ko-syms.txt
+unzip ksu-root-files.zip -d ksu-root-files
+adb push ksu-root-files/ksu-load        /data/local/tmp/ksu-load
+adb push ksu-root-files/ksu-a13.ko      /data/local/tmp/ksu-a13.ko
+adb push ksu-root-files/kernel-syms.txt /data/local/tmp/kernel-syms.txt
+adb push ksu-root-files/ksu-restore.sh  /data/local/tmp/ksu-restore.sh
 adb shell chmod 755 /data/local/tmp/ksu-load /data/local/tmp/ksu-restore.sh
+```
+
+### 第三步：跑恢复脚本
+
+```sh
 adb shell sh /data/local/tmp/ksu-restore.sh
+# 成功后输出：
+# [+] 加载成功
+# uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
 ```
 
-脚本会：检测 `kernelsu` 是否已加载 → 以 adb shell(uid 2000) 身份跑 `ksu-load` → 轮询 `/proc/modules` → 验证 `su -c id`。
+以后每次平板重启，**只需要再跑第三步这一条命令**，不用重推文件，也不需要联网。
 
-> 日常想重启框架又不想丢 root：`su -c "/data/adb/ksud soft-reboot"`（只重启 Android 用户态，内核模块保留）。
+> 想重启框架又不想丢 root：`su -c "/data/adb/ksud soft-reboot"`（只重启 Android 用户态，内核模块保留）。
+> 首次在新装/重置后的设备上部署、编译、排查、卸载：见 [使用手册 docs/USAGE.md](docs/USAGE.md)。
 
-### 首次在新装/重置后的设备上引导
+## 功能亮点
 
-1. 安装 SukiSU-Nova v3.0.0 管理器 APK；
-2. `finit_module` 成功后模块会自动 crown 管理器；
-3. 加载 ksud aarch64（SukiSU-Nova release 的 `ksud-aarch64-linux-android`）到 `/data/adb/ksud`，`scripts/setlabel.c` 打 `u:object_r:ksu_file:s0`，然后 `su -c /data/adb/ksud install`。
+- **真 root**：KernelSU（SukiSU-Nova v3.0.0）框架，`su -v` 显示 `3.0.0:KernelSU`，管理器可正常授权；
+- **不刷机、不改分区**：全程只动内核内存与 `/data`，BL 锁 / dm-verity 一个都没碰，不存在救砖；
+- **设备端自足**：四件套放 `/data/local/tmp`，用 `adb shell` 本地执行，**不联网、不依赖远程协助、不依赖 IP/端口**；
+- **一次跑通**：已知的三处结构体偏移差异已全部补齐，`ksu-restore.sh` 一条命令完成「加载 → 轮询 → 验证」；
+- **风险已知且可控**：最坏情况是加载窗口内触发内核 oops 导致冻结/黑屏重启，重启后恢复原状，不会变砖；
+- **文件说明透明**：每个文件干什么、能不能手动执行、风险等级都写在 [docs/FILES.md](docs/FILES.md)，照着看不会瞎跑。
 
-## 编译 exploit
+## 为什么可以放心用
 
-需要 Android NDK（r27 测试过）：
+- **不联网、无遥测**：所有步骤都在你电脑与设备之间通过 adb 完成，不发任何数据给任何人；
+- **不写系统分区**：`/system`、`/vendor`、`/boot` 一个字节都不改（dm-verity + erofs 只读也改不了），重启即干净；
+- **可逆**：想彻底去掉运行期 root，重启平板即可；要删文件只需删掉 `/data/local/tmp` 下四件套和 `/data/adb/ksu*`；
+- **敏感信息已排查**：Release 里的内核产物均从荣耀**公开 OTA 原样提取、未修改**，已扫描确认不含 IMEI / 序列号 / MAC / 账号等本机数据，排查记录见 [docs/FILES.md](docs/FILES.md) 第五节；
+- **协议透明**：我们的原创部分是 MIT；上游 GPL-2.0 部分单独说明在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，不混写。
 
-```sh
-NDK=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
-$NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
-    -o ksu-load exploit/exp.c exploit/ko_patch.c exploit/ksu_boot.c
-```
+## 常见问题（简版）
 
-运行（设备端）：
+| 问题 | 答案 |
+|---|---|
+| 重启后 root 还在吗？ | 不在。内存态 root 重启即消失，再跑一次 `adb shell sh /data/local/tmp/ksu-restore.sh` 就回来（文件都在 `/data` 不会丢） |
+| 需要重新推四件套吗？ | 不需要。只要没恢复出厂 / 没手动删 `/data/local/tmp`，每次重启后只跑脚本 |
+| 会不会变砖？ | 不会。全程不写任何系统分区；最坏情况是加载窗口内 oops 导致黑屏/冻结，强制重启后恢复原状 |
+| 为什么偶尔会黑屏/自动重启？ | 在 `finit_module` 窗口内撞上系统忙或环境不符时，5.15 这颗内核可能触发保护性重启，属已知风险，重启后重跑即可 |
+| 能用在别的荣耀平板 / 别的系统版本吗？ | **不能**。只维护这一版、只对应 NDL-W09 / MagicOS 10.0.0.155 / `5.15.194-android13-8-gd599c0bde165` 这一组，别硬套 |
+| 恢复出厂设置后还能用吗？ | 文件会被清掉，按 [使用手册](docs/USAGE.md) 第 2 节重新推四件套，再按第 5 节装 `ksud` 即可，方案本身不受影响 |
+| 管理器显示未授权 / `su` 没反应？ | 先看 `su -c id` 是否是 `u:r:ksu:s0`；再重跑一次恢复脚本；仍不行看手册第 5、6 节 |
+| 怎么卸载？ | 重启平板就没了（运行期）；要删文件见手册第 9 节 |
+| `ksu-a13.orig.ko` 是干嘛的？ | 未打补丁的对照文件，**不要加载**，会崩（详见 [docs/FILES.md](docs/FILES.md)） |
 
-```sh
-cd /data/local/tmp
-STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/ko-syms.txt
-```
+## 文档
 
-## 已知限制 / 未做
+| 想看什么 | 去哪看 |
+|---|---|
+| 从零到 root 的完整步骤、首次部署、编译、排查、卸载 | [使用手册 docs/USAGE.md](docs/USAGE.md) |
+| 每个文件是干嘛的、哪些能跑哪些不能跑、敏感排查记录 | [文件说明 docs/FILES.md](docs/FILES.md) |
+| 哪些协议是我的、哪些是别人的 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
+| 下载四件套与内核产物 | [Releases](https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest) |
 
-- **不跨真重启**：BL 锁死 + dm-verity，无法把启动钩子写进 boot/init；真重启后需要再跑一次 `ksu-restore.sh`。
-- **不随系统升级**：内核一换，ko 的三组结构体偏移和符号表就要重做。
-- 只验证了本机 `5.15.194-android13-8-gd599c0bde165`；其他内核版本/机型请勿直接套用 ko。
+## 仓库结构
 
-## 致谢 / 第三方
+| 目录 / 文件 | 内容 |
+|---|---|
+| `exploit/` | CVE-2026-99491 利用与 KernelSU 串接源码（`exp.c`、`ksu_boot.c`、`ko_patch.c`、`ksu_boot.h`、`vuln_precheck.h`） |
+| `lkm/` | 已适配本机内核的 `ksu-a13.ko`、未改动的对照 `ksu-a13.orig.ko`、内核符号表 `kernel-syms.txt` |
+| `scripts/` | 设备端恢复脚本 `ksu-restore.sh`，辅助工具 `ksu-grant.c`、`ksu-setlabel.c` |
+| `docs/` | 使用手册 `USAGE.md`、文件说明 `FILES.md`（过程复盘 `WRITEUP.md` 不公开） |
+| `README.md` | 本页 |
+| `THIRD_PARTY_NOTICES.md` | 协议适用范围与第三方组件说明 |
+| `LICENSE` | 本仓库原创部分的 MIT 协议 |
 
-- 利用原始研究：**woshigenm/CVE-2026-99491**（本仓库 `exploit/` 在其基础上改进：全量 kmsg catcher、多轮结构体偏移修正、KernelSU stage 串接）
-- KernelSU 模块与用户态：**SukiSU-Nova v3.0.0**（其上游 KernelSU 为 GPL-2.0）
-- `exploit/ko_patch.c` 来源：同作者 `CVE-2026-98260`（MIT）
+## 参与贡献
 
-## License
+本项目**只维护这一版**（只覆盖 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`），所以：
 
-MIT，详见 `LICENSE`。可自由使用、修改、再分发。
+- 欢迎提 Issue 反馈问题、补充使用体验，或指出文档/说明里的错漏；
+- 欢迎提 PR 修正文档、脚本注释或明显笔误（改代码请保留原有 SPDX 与版权声明）；
+- **不接受**其他机型 / 其他内核版本的适配请求或 PR，也**不会**为此发布新版本；
+- 安全问题请私下联系作者，不要在 Issue 里贴利用细节。
+
+## 开源协议
+
+**本仓库采用两层许可，请分开看：**
+
+1. **我们自己的部分 —— MIT**
+   - 文档：`README.md`、`docs/`、`THIRD_PARTY_NOTICES.md`
+   - 脚本与小工具：`scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`
+   - 协议全文见根目录 [`LICENSE`](LICENSE)，版权：Copyright (c) 2026 软小寒。**可自由使用、修改、再分发，保留版权声明即可，放心用。**
+
+2. **来自上游的部分 —— 各自的协议（GPL-2.0 等）**
+   - `exploit/*.c`、`exploit/*.h`：派生自 [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491)，**GPL-2.0-only**（文件头 SPDX 已标注，Copyright (C) 2026 woshigenm）；其中 `ko_patch.c` 最初来自同作者 `CVE-2026-98260`（MIT，两者兼容），本仓库按文件头 GPL-2.0-only 再分发；
+   - `lkm/ksu-a13.ko`、`ksu-a13.orig.ko`：KernelSU / SukiSU-Nova v3.0.0，**GPL-2.0**；
+   - `lkm/kernel-syms.txt`：内核符号数据，随内核按 **GPL-2.0** 对待；
+   - Release 中的内核产物（`boot-155.img`、`kernel-5.15.194-Image`、`kernel-5.15.194-vmlinux.elf`、`kernel-5.15.194-btf.bin`）：从荣耀公开 OTA 原样提取、**未改动**，内核主体 GPL-2.0，荣耀驱动/固件部分版权归 HONOR，仅供同机型研究使用；
+   - `ksud` 与 SukiSU-Nova 管理器 APK：不随仓库再分发，请到上游官方 Release 下载。
+
+> 一句话：**文档和脚本随便拿（MIT）；`exploit/`、`lkm/` 是 GPL-2.0 的地盘，改了再发也要按 GPL-2.0 发。**
+> 完整分级表、版权与再分发要求见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 组件与致谢
+
+| 组件 | 版本 | 在本项目中的角色 | 协议 |
+|---|---|---|---|
+| [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491) | — | 利用链与研究代码来源（本项目在其基础上做全量 kmsg 捕获、多轮偏移修正、KernelSU 串接） | GPL-2.0 |
+| woshigenm/CVE-2026-98260 | — | `ko_patch` 工具最初来源 | MIT |
+| [KernelSU](https://github.com/tiann/KernelSU) | — | 内核级 root 框架 | GPL-2.0 |
+| [SukiSU-Nova](https://github.com/SukiSU-Ultra/SukiSU-Nova) | v3.0.0（build 35000） | 提供 `android13-5.15` 内核模块、管理器 APK、`ksud` 用户态 | GPL-2.0 / GPL-3.0 |
+| Linux Kernel | 5.15.194 | 目标内核 | GPL-2.0 |
+
+特别感谢 **woshigenm** 公开的 CVE-2026-99491 研究与利用代码 —— 没有那份工作，这份适配无从谈起。
+
+## 免责声明
+
+- 本项目仅供**学习交流与自有设备的内核研究**，请勿用于任何违法用途，请勿用于他人设备。
+- 仅严格适用于 **HONOR Pad X8a（NDL-W09）/ MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`**；其他机型、系统、内核请勿套用，后果自负。
+- 利用与加载过程存在已知的冻结 / 黑屏 / 自动重启风险；作者不对任何数据丢失、设备损坏、保修失效或账号风险负责。
+- 本项目只维护这一版，不发布其他版本，也不承诺任何形式的后续维护。
+- 官方发布仅限 GitHub **RXHrxh520** 仓库，其他平台均为转载；厂商内核产物版权归原厂所有。
+
+## 联系方式
+
+- 项目仓库：<https://github.com/RXHrxh520/honor-pad-ndlw09-root>
+- Release：<https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest>
+- 作者 QQ：406992556
+- 交流群：235492286（QQ）
+
+> 觉得有用的话，点个 Star 就是最大的支持 ⭐

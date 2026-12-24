@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 软小寒
+ */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <unistd.h>

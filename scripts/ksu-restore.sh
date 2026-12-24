@@ -1,4 +1,6 @@
 #!/system/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 软小寒
 # KernelSU root 恢复脚本（重启后在 adb shell 里执行：sh /data/local/tmp/ksu-restore.sh）
 T=/data/local/tmp
 
@@ -17,7 +19,7 @@ fi
 cd $T || exit 1
 rm -f exp5.log cve99491.exec.out cve99491.ksu.out cve99491.out cve99491.sh.out dump.txt go.flag
 echo "[*] 正在加载 ksu-a13.ko ..."
-(STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms $T/ko-syms.txt >/dev/null 2>&1 &)
+(STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms $T/kernel-syms.txt >/dev/null 2>&1 &)
 
 i=0
 while [ $i -lt 45 ]; do

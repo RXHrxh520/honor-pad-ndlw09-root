@@ -1,0 +1,214 @@
+# 使用手册（从零到 root，一步一步来）
+
+> 适用设备：**HONOR Pad X8a（型号 NDL-W09）**
+> 适用系统：**MagicOS 10.0.0.155 / Android 16**
+> 适用内核：**`5.15.194-android13-8-gd599c0bde165`（aarch64）**
+> Bootloader 锁死、`/system` 为 erofs + dm-verity 只读 —— 所以本方案是**运行期 late-load（内存态）**，不刷机、不改分区。
+
+> ⚠️ 先读 [FILES.md](FILES.md)：里面写明了每个文件是干嘛的、哪些不能乱跑。
+
+---
+
+## 0. 你需要准备什么
+
+**设备侧**
+- 一台 NDL-W09，系统与内核版本和上面**完全一致**（核对方法见第 1 节）。
+- 打开「开发者选项 → USB 调试」，用数据线连电脑；电脑上 `adb devices` 能看到 `device`。
+- 已安装 **SukiSU-Nova v3.0.0 管理器 APK**（build 35000，arm64-v8a）；日常授权要用。
+- 首次部署（新机或恢复出厂后）还需要：`ksud-aarch64-linux-android`（SukiSU-Nova v3.0.0 官方 Release，约 8.7 MB）与编译好的 `setlabel` 小工具。
+
+**电脑侧**
+- 任意装有 `adb` 的电脑（Windows / macOS / Linux 都行，不联网也能用）。
+- 仅在你想自己编译 `ksu-load` 时需要 Android NDK（r27 实测通过）。
+
+**四件套**（Release 的 `ksu-root-files.zip` 解压即得）：
+```
+ksu-load           # 可执行程序：提权 + 加载模块
+ksu-a13.ko         # 已适配本机内核的 KernelSU 模块
+kernel-syms.txt    # 本机内核符号表（约 9 KB）
+ksu-restore.sh     # 一键恢复脚本
+```
+
+---
+
+## 1. 先核对版本（非常关键）
+
+```sh
+adb shell uname -r
+```
+必须输出：
+```
+5.15.194-android13-8-gd599c0bde165
+```
+再确认系统版本：
+```sh
+adb shell getprop ro.build.display.id     # 应为 MagicOS 10.0.0.155 对应版本
+adb shell getprop ro.product.model        # NDL-W09
+```
+
+**只要内核版本号不一样，立刻停手**：`ko`、符号表、偏移补丁全部不通用，硬跑可能黑屏/重启。
+
+---
+
+## 2. 把四件套推到设备
+
+```sh
+adb push ksu-load        /data/local/tmp/ksu-load
+adb push ksu-a13.ko      /data/local/tmp/ksu-a13.ko
+adb push kernel-syms.txt /data/local/tmp/kernel-syms.txt
+adb push ksu-restore.sh  /data/local/tmp/ksu-restore.sh
+adb shell chmod 755 /data/local/tmp/ksu-load /data/local/tmp/ksu-restore.sh
+```
+
+> 放 `/data/local/tmp` 是因为它持久、无需 root 就能写、重启不丢。**不需要联网，不需要远程协助，全部在本地完成。**
+
+---
+
+## 3. 一键恢复 root（每次重启后都跑这一条）
+
+```sh
+adb shell sh /data/local/tmp/ksu-restore.sh
+```
+
+脚本会做这些事，全程不用你干预：
+
+1. 检查 `/proc/modules` 里有没有 `kernelsu` —— 已加载就直接验证并退出；
+2. 确认当前是 adb shell 身份（uid 2000）；
+3. 后台启动 `ksu-load`：
+   ```
+   STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kernel-syms.txt
+   ```
+4. 每秒轮询一次 `/proc/modules`，最多等 45 秒；
+5. 看到 `kernelsu` 出现后再等 2 秒，执行 `su -c id` 验证。
+
+**成功的输出长这样：**
+```
+[+] 加载成功
+uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0
+```
+
+**失败了**会打印 `[-] 超时：模块未加载，日志如下` 并 tail `exp5.log`。此时：
+- 先`adb shell cat /data/local/tmp/exp5.log` 看最后几十行；
+- 不要连续重复跑，等设备稳定后再试一次；
+- 失败多次请参考第 6 节排查。
+
+> 极小概率本次加载会导致设备冻结几秒后黑屏重启 —— 这是该内核路线已知的风险，重启后重新执行本步骤即可。**每次重启后内核模块都会消失，这是内存态 root 的固有特性，不是故障。**
+
+---
+
+## 4. 验证 root 真的成了
+
+```sh
+adb shell su -c id
+adb shell su -v
+adb shell su -c "cat /proc/modules | grep kernelsu"
+```
+
+期望：
+| 命令 | 输出 |
+|---|---|
+| `su -c id` | `uid=0(root) ... context=u:r:ksu:s0` |
+| `su -v` | `3.0.0:KernelSU` |
+| `grep kernelsu /proc/modules` | `kernelsu ... (live)` |
+
+然后打开 **SukiSU-Nova 管理器**：应该显示「已授权 / 工作中」，并能给其他 App 授权 root。
+
+---
+
+## 5. 首次在新设备 / 重置后的设备上部署（比日常多几步）
+
+日常重启后只跑第 3 节就行。**只有新装系统或恢复出厂后**，需要把用户态 `ksud` 装好：
+
+1. **装管理器**：安装 SukiSU-Nova v3.0.0 APK。
+2. **推 `ksud` 与 `setlabel`**：
+   ```sh
+   adb push ksud-aarch64-linux-android /data/local/tmp/ksud
+   adb push setlabel /data/local/tmp/setlabel
+   adb shell chmod 755 /data/local/tmp/setlabel
+   ```
+3. **先跑一次恢复脚本**加载模块（第 3 节），模块 init 会自动完成 manager crown（uid 自动识别）并设 `allow_shell=1`。
+4. **装 `ksud` 到 `/data/adb` 并打标签**：
+   ```sh
+   adb shell su -c "mkdir -p /data/adb /data/adb/ksu/bin"
+   adb shell su -c "cp /data/local/tmp/ksud /data/adb/ksud"
+   adb shell /data/local/tmp/setlabel /data/adb/ksud u:object_r:ksu_file:s0
+   adb shell su -c "chmod 755 /data/adb/ksud"
+   adb shell su -c "/data/adb/ksud install"
+   ```
+   `ksud install` 会把 `ksud`、`su`、`resetprop`、`busybox`、`bootctl` 放到 `/data/adb/ksu/bin/`，并建立 `su` 入口。
+5. 再次验证第 4 节的三条命令。
+
+> 如果你不想自己编 `setlabel`，它只有几十行（`scripts/ksu-setlabel.c`），编译命令和第 7 节一样。
+
+---
+
+## 6. 常见问题排查
+
+| 现象 | 可能原因 | 处理 |
+|---|---|---|
+| `[-] 超时：模块未加载` | 内核版本不对 / 已被热更新；或本次 `ksu-load` 没触发成功 | 先 `uname -r` 核对；看 `/data/local/tmp/exp5.log` 尾部；确认四件套都在 `/data/local/tmp` 且名字没变 |
+| `[!] 请从 adb shell 执行本脚本（当前 uid=xxx）` | 不是 adb shell（uid 2000）身份 | 直接用 `adb shell sh /data/local/tmp/ksu-restore.sh`，不要在手机终端 App 里跑 |
+| 加载后黑屏 / 冻结 / 自动重启 | 内核环境不一致，或模块加载窗口撞上系统忙时 | **等它自己恢复（或长按电源键+音量下强制重启）**，重启后核对版本，再跑一次；连续多次失败不要再试 |
+| `su` 能用但管理器显示未授权 | `GRANT_ROOT` 没发出去 / 管理器包名没被识别 | 先确认 `su -c id` 是 `u:r:ksu:s0`；再重新跑一次恢复脚本；仍不行看第 5 节 `ksud install` |
+| `ksud install` 报权限 / 标签错误 | `/data/adb/ksud` 的 SELinux 标签没打对 | 重新执行 `setlabel ... u:object_r:ksu_file:s0` 再 install |
+| `finit_module` 报 `Operation not permitted` | 模块签名检查没被临时关掉 / SELinux 没进 permissive 窗口 | 重跑整条脚本，不要只手动 insmod |
+| 设备上 `/data/local/tmp/ksu-load` 是旧版 | 老版本 `ksu-load` 打印前缀是 `exp_ndl3` | 从 Release 重新 push 新的 `ksu-load`（打印 `ksu-load start`）即可 |
+
+---
+
+## 7. 自己编译 `ksu-load`（可选）
+
+```sh
+NDK=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+$NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
+    -o ksu-load exploit/exp.c exploit/ko_patch.c exploit/ksu_boot.c
+```
+
+单独手动跑（调试用）：
+
+```sh
+adb shell
+cd /data/local/tmp
+STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kernel-syms.txt
+```
+
+| 参数 | 含义 |
+|---|---|
+| `STAGE=5` | 跑完整链路：利用 → permissive 窗口 → 加载 ko → GRANT_ROOT |
+| `NO_KMSGLOG=1` | 不额外抓 kmsg 日志（减少开销） |
+| `--spray 2048` | 堆喷数量（本机实测值） |
+| `--cpu 3` | 绑定到 CPU 3 上执行（本机实测值） |
+| `--syms <file>` | 内核符号表路径（`kernel-syms.txt`） |
+
+---
+
+## 8. 日常：怎么少重启
+
+- **想重启框架但不想丢 root**：用 `su -c "/data/adb/ksud soft-reboot"`，它只重启 Android 用户态，内核模块还挂着。
+- **真要重启平板**：重启后 root 必丢（模块是内存态），按第 3 节跑一遍脚本即可，**不需要重新推送文件**（`/data/local/tmp` 里的四件套一直都在）。
+- **升级系统前请先别升**：内核一换全部作废；本方案不随系统升级适配。
+
+---
+
+## 9. 卸载 / 还原
+
+- 想彻底去掉运行期的 root：**重启平板即可**（模块和 SELinux 状态都是内存态，重启自动消失）。
+- 想删掉设备上的文件：
+  ```sh
+  adb shell rm -f /data/local/tmp/ksu-load /data/local/tmp/ksu-a13.ko /data/local/tmp/kernel-syms.txt /data/local/tmp/ksu-restore.sh
+  ```
+  以及可选 `adb shell su -c "rm -rf /data/adb/ksud /data/adb/ksu"`（需要先有 root）。
+- **全程没有改动任何系统分区**（也改不了：dm-verity + erofs 只读 + BL 锁），所以不存在「刷坏了要救砖」的情况 —— 只要别去动 boot/vendor_boot。
+
+---
+
+## 10. 安全提示
+
+- 本方案只在 **你自己的设备** 上用于内核研究。不要拿别人的设备试。
+- 拿到 root 后，SukiSU 管理器就能给任意 App 授权 root，请只给信任的 App。
+- 不要在 root 状态下安装来历不明的模块/刷机包。
+- 相关协议边界见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
+
+---
+
+*本手册最后更新：2026-12-24*
