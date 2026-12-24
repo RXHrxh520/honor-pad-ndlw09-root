@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest"><b>⬇ 下载最新 Release（四件套 + 内核产物）</b></a>
+  <a href="https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest"><b>⬇ 下载最新 Release（一键 App + 四件套 + 源码 + 内核产物）</b></a>
   &nbsp;·&nbsp;
   <a href="docs/USAGE.md">使用手册</a>
   &nbsp;·&nbsp;
@@ -37,9 +37,9 @@
 > [!IMPORTANT]
 > **官方发布说明 · 维护范围声明（请务必读完）**
 >
-> **本项目只维护这一版，不会发布其他版本。** 本仓库是围绕 **HONOR Pad X8a（NDL-W09）+ MagicOS 10.0.0.155 + 内核 `5.15.194-android13-8-gd599c0bde165`** 这一组固定环境做的一次性内核研究成果，**只针对这一组固件组合编写与验证，仅此一版**：
-> - **不会**发布适配其他机型、其他系统版本、其他内核版本、其他构建号的后续版本或分支；
-> - **不会**功能迭代、不承诺持续维护、不接受其他机型的适配请求；
+> **仅支持 NDL-W09 / MagicOS 10.0.0.155 这一构建，不适配其他机型或版本；同一构建内会继续修 bug 和改进 App。** 本仓库围绕 **HONOR Pad X8a（NDL-W09）+ MagicOS 10.0.0.155 + 内核 `5.15.194-android13-8-gd599c0bde165`** 这一组固定环境编写与验证：
+> - **不扩展适配**：不发布适配其他机型、其他系统版本、其他内核版本、其他构建号的分支或版本，也不接受这类适配请求；
+> - **同一构建内可修 bug 和 App**：只针对这组固件组合修复问题、改进 Android App 与文档（当前 Release：v1.1.3）；
 > - 如果你的内核版本不是 `5.15.194-android13-8-gd599c0bde165`，本仓库的 `.ko`、符号表、偏移补丁**全部不适用**，**请勿套用**，硬跑可能黑屏 / 反复重启。
 >
 > **发布渠道**：只通过 GitHub **RXHrxh520/honor-pad-ndlw09-root** 的 Releases 发布。其它同名仓库、网盘、下载站、镜像站均非本人发布；自行编译请标注「非官方构建」，不要使用官方标识。请核对 Release 发布者与 SHA-256。
@@ -120,10 +120,10 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 ## 功能亮点
 
 - **真 root**：KernelSU（SukiSU-Nova v3.0.0）框架，`su -v` 显示 `3.0.0:KernelSU`，管理器可正常授权；
-- **不写系统分区**：全程只动内核内存与 `/data`，不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据；
+- **不写系统分区**：全程只动内核内存与 `/data`，`/system`、`/vendor`、`/boot` 一个字节都不改，重启即干净；
 - **设备端自足**：四件套放 `/data/local/tmp`，用 `adb shell` 本地执行，**不联网、不依赖远程协助、不依赖 IP/端口**；
 - **一次跑通**：已知的三处结构体偏移差异已全部补齐，`ksu-restore.sh` 一条命令完成「加载 → 轮询 → 验证」；
-- **风险已知且可控**：不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据；
+- **风险已知且可控**：不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据；同一次开机只尝试一次，失败请重启再试；
 - **文件说明透明**：每个文件干什么、能不能手动执行、风险等级都写在 [docs/FILES.md](docs/FILES.md)，照着看不会瞎跑。
 
 ## 为什么可以放心用
@@ -142,7 +142,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 | 需要重新推四件套吗？ | 不需要。只要没恢复出厂 / 没手动删 `/data/local/tmp`，每次重启后只跑脚本 |
 | 会不会变砖？ | 不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据 |
 | 为什么偶尔会黑屏/自动重启？ | 在 `finit_module` 窗口内撞上系统忙或环境不符时，5.15 这颗内核可能触发保护性重启，属已知风险，重启后重跑即可 |
-| 能用在别的荣耀平板 / 别的系统版本吗？ | **不能**。只维护这一版、只对应 NDL-W09 / MagicOS 10.0.0.155 / `5.15.194-android13-8-gd599c0bde165` 这一组，别硬套 |
+| 能用在别的荣耀平板 / 别的系统版本吗？ | **不能**。仅支持 NDL-W09 / MagicOS 10.0.0.155 / `5.15.194-android13-8-gd599c0bde165` 这一构建，不适配其他机型或版本，别硬套 |
 | 恢复出厂设置后还能用吗？ | 文件会被清掉，按 [使用手册](docs/USAGE.md) 第 2 节重新推四件套，再按第 5 节装 `ksud` 即可，方案本身不受影响 |
 | 管理器显示未授权 / `su` 没反应？ | 先看 `su -c id` 是否是 `u:r:ksu:s0`；再重跑一次恢复脚本；仍不行看手册第 5、6 节 |
 | 怎么卸载？ | 重启平板就没了（运行期）；要删文件见手册第 9 节 |
@@ -159,7 +159,9 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 ## Android App（一键本地执行，免公网 adb）
 
-`app/` 目录提供一款 Android 客户端：**最低 Android 10（API 29），最高 Android 17（API 37）**。App 内置 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh` 等全部运行文件，通过 **Shizuku**（由本地 adb / 无线调试启动的 shell 通道）在本机直接执行，不再需要电脑或公网 adb。
+`app/` 目录提供一款 Android 客户端：**最低 Android 10（API 29），最高 Android 17（API 37）**。App 内置 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`、`ksud`、`ksu-grant`、`ksu-setlabel` 全部运行文件，通过 **Shizuku**（由本地 adb / 无线调试启动的 shell 通道）在本机直接执行，不再需要电脑或公网 adb。
+
+> **关于 minSdk 29（Android 10）**：本 App 只服务本项目的目标设备（NDL-W09，Android 16），依赖 Shizuku 的现代 binder/UserService 接口与 Android 10+ 的无线调试、分区存储行为，因此有意把 minSdk 收窄到 29，不再保留 Android 6–9 的兼容分支；纯 `adb shell` 脚本方案不受此限制。
 
 - 下载：最新签名 APK（包名 `rxh.ndlw09.root`，应用名「临时root」）见 [Releases](https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest)
 - 构建：`cd app && gradle assembleRelease`（需 Android SDK Platform 37、JDK 17+、Gradle 9.8+；正式签名配置放 `app/local.properties`，模板见 `app/local.properties.example`）
@@ -181,7 +183,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 ## 参与贡献 / 归档说明
 
-本项目**只维护这一版**（只覆盖 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`），仓库已解除归档、保持最新可用：
+本项目**仅支持 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165` 这一构建**，仓库已解除归档，并在同一构建内继续修 bug、改进 App 与文档：
 
 - 只接受与本机型 / 本内核相关的 Issue / PR，不接受其他机型或其他内核版本的适配请求；
 - 发现问题欢迎提 Issue 或 PR，也可自行 **Fork** 修正；
@@ -201,7 +203,8 @@ adb shell sh /data/local/tmp/ksu-restore.sh
    - `lkm/ksu-a13.ko`、`ksu-a13.orig.ko`：KernelSU / SukiSU-Nova v3.0.0，**GPL-2.0**；
    - `lkm/kernel-syms.txt`：内核符号数据，随内核按 **GPL-2.0** 对待；
    - Release 中的内核产物（`boot-155.img`、`kernel-5.15.194-Image`、`kernel-5.15.194-vmlinux.elf`、`kernel-5.15.194-btf.bin`）：从荣耀公开 OTA 原样提取、**未改动**，内核主体 GPL-2.0，荣耀驱动/固件部分版权归 HONOR，仅供同机型研究使用；
-   - `ksud` 与 SukiSU-Nova 管理器 APK：不随仓库再分发，请到上游官方 Release 下载。
+   - `ksud`：来自 **SukiSU-Nova v3.0.0 Release** 的官方 `ksud-aarch64-linux-android`（原样未改动），按上游 **GPL-2.0** 随 App 资产（`app/app/src/main/assets/ksud`）与 Release 的 `ksu-root-files.zip` 一并分发，对应源码见 <https://github.com/SukiSU-Nova/SukiSU-Nova>（tag `v3.0.0`）；管理器 APK 不随仓库分发，请到上游官方 Release 下载。
+   - `ksu-grant`、`ksu-setlabel`：由本仓库 `scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`（MIT）编译出的 aarch64 产物，随 App 资产分发，源码就在仓库内。
 
 > 一句话：**文档和脚本随便拿（MIT）；`exploit/`、`lkm/` 是 GPL-2.0 的地盘，改了再发也要按 GPL-2.0 发。**
 > 完整分级表、版权与再分发要求见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
@@ -223,7 +226,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 - 本项目仅供**学习交流与自有设备的内核研究**，请勿用于任何违法用途，请勿用于他人设备。
 - 仅严格适用于 **HONOR Pad X8a（NDL-W09）/ MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`**；其他机型、系统、内核请勿套用，后果自负。
 - 利用与加载过程存在已知的冻结 / 黑屏 / 自动重启风险；作者不对任何数据丢失、设备损坏、保修失效或账号风险负责。
-- 本项目只维护这一版，不发布其他版本，也不承诺任何形式的后续维护。
+- 本项目仅支持 NDL-W09 / MagicOS 10.0.0.155 这一构建，不适配其他机型或版本；同一构建内可能继续修复 bug 与更新 App，但不承诺其他任何维护或支持。
 - 官方发布仅限 GitHub **RXHrxh520** 仓库，其他平台均为转载；厂商内核产物版权归原厂所有。
 
 ## 联系方式

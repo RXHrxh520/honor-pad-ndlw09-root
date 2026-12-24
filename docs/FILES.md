@@ -25,6 +25,8 @@
 
 **你只需要碰 `/data/local/tmp` 下这四个文件**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`（Release 附件 `ksu-root-files.zip` 里已经打包好）。
 
+**不想碰 adb**：直接装 Release 里的 `Ndlw09TempRoot-v1.1.3-signed.apk`（见下文 2.6 `app/`），上述四件套 + 首次部署辅助文件全部内置在 App 里，由 Shizuku 本地执行。
+
 ---
 
 ## 二、逐文件说明表
@@ -90,13 +92,32 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 
 | 附件 | 干什么的 | 什么时候用 | 风险 |
 |---|---|---|---|
-| `ksu-root-files.zip` | **四件套打包**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh` + 简短使用说明 | 想直接恢复 root：解压后 4 个文件 push 到 `/data/local/tmp/` | 低（按手册执行） |
+| `Ndlw09TempRoot-v1.1.3-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
+| `ksu-root-files.zip` | **四件套 + 首次部署辅助**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`，以及 `ksud`、`ksu-grant`、`ksu-setlabel`、`使用说明.txt` | 想直接恢复 root：解压后四件套 push 到 `/data/local/tmp/`；首次部署再把 3 个辅助文件推过去 | 低（按手册执行） |
+| `honor-pad-ndlw09-root-v1.1.3-source.tar.gz` | 与 `main` 分支一致的完整源码归档 | 离线查看 / 复查构建 | ⚪ 只读 |
+| `SHA256SUMS.txt` | 全部 Release 资产的 SHA-256 | 下载后校验完整性 | ⚪ 只读 |
 | `ksu-load` | 编译好的可执行文件（aarch64，约 200 KB） | 手动调试时单独跑 | 🔶 |
 | `ksu-a13.ko` / `kernel-syms.txt` / `ksu-restore.sh` | 同仓库内文件，方便单独下载 | — | — |
 | `boot-155.img` | 荣耀 OTA 原始 boot 镜像（公开固件，未改动，已排查无个人数据） | 自己解内核做研究 / 核对 | ⚪ 只读参考，**不要刷它**（BL 锁刷不进，也没必要） |
 | `kernel-5.15.194-Image` | 从 boot.img 解出的原始 arm64 内核 Image | 复现符号表 / BTF | ⚪ 同上 |
 | `kernel-5.15.194-vmlinux.elf` | 还原的未 strip ELF（带符号） | 找偏移 / 反汇编 | ⚪ 同上 |
 | `kernel-5.15.194-btf.bin` | BTF 类型信息 | 核对结构体字段偏移 | ⚪ 同上 |
+
+### 2.6 `app/` —— Android 一键 App（源码 + 内置资产）
+
+| 文件 / 目录 | 干什么的 | 能不能直接跑 | 风险 | 许可 |
+|---|---|---|---|---|
+| `app/`（Gradle 工程） | Android 客户端源码：`app/src/main/java/rxh/ndlw09/root/MainActivity.java`，通过 Shizuku 反射调用 `newProcess` 在**本机**执行 shell；包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37 | 需要 Gradle 9.8+ / JDK 17+ / Android SDK Platform 37 构建 `assembleRelease` | ⚪ 源码只读 | MIT（原创部分） |
+| `app/local.properties.example` | 构建配置模板（SDK 路径 + Release keystore 配置项） | 复制为 `app/local.properties` 后按需修改；**真实的 `local.properties` 已 gitignore，不随仓库分发** | ⚪ 无 | MIT |
+| `app/app/src/main/assets/ksu-load` | 内置的提权/加载程序（与本仓库根目录 `ksu-load` 相同，aarch64，由 `exploit/` 编译） | 由 App 部署到 `/data/local/tmp` 后执行；**不要手动乱点** | 🔶 中 | GPL-2.0-only |
+| `app/app/src/main/assets/ksu-a13.ko` | 内置的已适配内核模块（同 `lkm/ksu-a13.ko`，MD5 `ecceb39d…`） | 同上，只能经脚本加载 | 🔶 中 | GPL-2.0 |
+| `app/app/src/main/assets/kernel-syms.txt` | 内置符号表（同 `lkm/kernel-syms.txt`） | 数据文件 | ⚪ 无 | GPL-2.0 |
+| `app/app/src/main/assets/ksu-restore.sh` | 内置恢复脚本（同 `scripts/ksu-restore.sh`） | 由 App 部署后自动执行 | 🔶 中 | MIT |
+| `app/app/src/main/assets/ksud` | 首次部署用的用户态（上游 SukiSU-Nova v3.0.0 官方 Release 的 `ksud-aarch64-linux-android`，原样未改，约 8.7 MB） | 只由脚本/子进程自动安装到 `/data/adb/ksud` | ⚪ 低 | **GPL-2.0**（再分发，来源见 `THIRD_PARTY_NOTICES.md` 4.1） |
+| `app/app/src/main/assets/ksu-grant` | 本仓库 `scripts/ksu-grant.c` 编译产物（给 `ksu` 域授权） | 只由脚本自动调用 | ⚪ 低 | MIT |
+| `app/app/src/main/assets/ksu-setlabel` | 本仓库 `scripts/ksu-setlabel.c` 编译产物（给 `/data/adb/ksud` 打 `u:object_r:ksu_file:s0` 标签） | 只由脚本自动调用 | ⚪ 低 | MIT |
+
+> App 内的 `ASSETS` 与 `MD5S` 两个数组一一对应，任何资产更新都必须同步修改 `MainActivity.java` 里硬编码的 MD5，否则 App 会在部署阶段报「部署校验失败」。
 
 ---
 

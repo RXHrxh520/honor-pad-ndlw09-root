@@ -15,7 +15,7 @@
 | **KernelSU 内核模块** | `lkm/ksu-a13.ko`（已打结构体补丁）、`lkm/ksu-a13.orig.ko`（上游官方原始构建产物，SHA-256 `d28d9aef…`，仅作对照） | **GPL-2.0** | KernelSU / SukiSU-Nova v3.0.0，Copyright (C) KernelSU 作者及贡献者 | 遵循 GPL-2.0；对应源码见下方第 4 节 |
 | **内核符号表数据** | `lkm/kernel-syms.txt` | **GPL-2.0**（随内核符号数据） | 由本机 `vmlinux` 提取，只有符号名与地址，不含设备私有数据 | 属于内核衍生的数据表，随本项目按 GPL-2.0 对待 |
 | **厂商内核产物（仅 Release 附件，不在 git 源码树里）** | `boot-155.img`、`kernel-5.15.194-Image`、`kernel-5.15.194-vmlinux.elf`、`kernel-5.15.194-btf.bin` | 内核主体 **GPL-2.0**；厂商驱动/固件部分版权归 **荣耀（HONOR）** | 从荣耀官方公开 OTA 全量包（`update.hihonorcdn.com`）原样提取，**未做任何修改** | 仅供同机型学习研究、恢复用途；请勿商用或二次分发为自有作品 |
-| **用户态组件（只给链接，不在仓库里放二进制）** | SukiSU-Nova 管理器 APK、`ksud-aarch64-linux-android` | **GPL-2.0 / GPL-3.0**（见上游仓库） | SukiSU-Nova / KernelSU 官方 Release | 请到上游官方 Release 下载，遵循上游协议 |
+| **用户态组件（GPL 二进制，随 App / 发布包再分发）** | `app/app/src/main/assets/ksud`（即上游 `ksud-aarch64-linux-android`，原样未改动，亦打包进 Release 的 `ksu-root-files.zip`）、`app/app/src/main/assets/ksu-grant`、`app/app/src/main/assets/ksu-setlabel` | `ksud` 为 **GPL-2.0**；`ksu-grant`/`ksu-setlabel` 为本仓库 MIT 源码的编译产物 | `ksud`：SukiSU-Nova v3.0.0 官方 Release（<https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0>）；小工具：本仓库 `scripts/*.c` | `ksud` 按 GPL-2.0 原样再分发，对应源码见上游仓库 tag `v3.0.0`；管理器 APK 不在仓库内，仅给官方链接 |
 
 > ⚠️ **注意**：仓库根目录的 `LICENSE` 只覆盖「本仓库原创部分」。`exploit/` 和 `lkm/` 里文件的许可证以**各自文件头部的 SPDX 标注**以及本文件为准。因为 GPL-2.0 具有传染性，如果你把 `exploit/` 的代码拿来改了再发布，那一份也必须以 GPL-2.0 发布。
 
@@ -54,7 +54,20 @@ MIT 完整正文见根目录 [`LICENSE`](LICENSE)。你可以随便用、随便�
 | 许可证 | GPL-2.0（KernelSU 项目协议） |
 | 是否修改 | `ksu-a13.ko` 在二进制层面打了三组结构体偏移补丁：① `inode.i_fsnotify_marks` 0x2c0→0x2a0；② `task_struct` 整体 +0x70；③ `crypto_shash` 内 `crypto_tfm` 0x80→0x40。改动点全部记录在公开文档里 |
 | 对应源码获取 | 上游源码：<https://github.com/SukiSU-Nova/SukiSU-Nova>（tag `v3.0.0`）；本仓库的改动以文档描述的偏移补丁形式给出，可据此复现；`ksu-a13.orig.ko` 是与官方 v3.0.0 原始构建产物一致的未改动文件，可自行对比 |
-| 用户态 `ksud` | 建议到 SukiSU-Nova v3.0.0 官方 Release 下载 `ksud-aarch64-linux-android`，本仓库不放该二进制 |
+| 用户态 `ksud` | 取自 **SukiSU-Nova v3.0.0 官方 Release** 的 `ksud-aarch64-linux-android`，**原样未改动**（SHA-256 见 Release 的 `SHA256SUMS.txt` / 下文 4.1）。随 App 资产 `app/app/src/main/assets/ksud` 和 Release 的 `ksu-root-files.zip` 以 GPL-2.0 再分发；对应源码：<https://github.com/SukiSU-Nova/SukiSU-Nova>（tag `v3.0.0`），构建方式见上游仓库说明 |
+
+### 4.1 随 App / 发布包再分发的用户态二进制（GPL 合规说明）
+
+App 需要在本机免电脑完成加载与首次部署，因此把下列用户态二进制作为资产打进了 APK（`app/app/src/main/assets/`）和 `ksu-root-files.zip`：
+
+| 资产文件 | 来源 | 是否修改 | 协议 | 对应源码 |
+|---|---|---|---|---|
+| `ksud` | SukiSU-Nova v3.0.0 官方 Release 的 `ksud-aarch64-linux-android` | 原样，未改动 | GPL-2.0（KernelSU 用户态） | <https://github.com/SukiSU-Nova/SukiSU-Nova>（tag `v3.0.0`） |
+| `ksu-grant` | 本仓库 `scripts/ksu-grant.c` 编译产物 | 由本仓库源码编译 | MIT | 本仓库 `scripts/ksu-grant.c` |
+| `ksu-setlabel` | 本仓库 `scripts/ksu-setlabel.c` 编译产物 | 由本仓库源码编译 | MIT | 本仓库 `scripts/ksu-setlabel.c` |
+| `ksu-load` | 本仓库 `exploit/*.c` 编译产物（GPL-2.0-only），仓库根目录及 App assets 中附带 | 由本仓库源码编译 | GPL-2.0-only | 本仓库 `exploit/` |
+
+SukiSU-Nova 管理器 APK 本身不在本仓库 / APK 内，仍请到官方 Release 自行下载安装。若你是上游权利人并对上述再分发方式有异议，请通过 README 的联系方式联系，我们会配合调整。
 
 ---
 
@@ -90,7 +103,7 @@ MIT 完整正文见根目录 [`LICENSE`](LICENSE)。你可以随便用、随便�
 
 ## 7. 我不保留 / 不提供的东西
 
-- 不提供其他机型的 ko、偏移表、符号表（本项目只维护这一版，原因见 README 的维护范围声明）。
+- 不提供其他机型的 ko、偏移表、符号表（本项目仅支持这一构建，不扩展其他机型/版本适配，见 README 的维护范围声明）。
 - 不提供 SukiSU 管理器 APK（请走上游官方 Release）；Android App 的 assets 里为首次部署方便内置了上游 GPL 协议的 `ksud` 二进制（来源：SukiSU-Nova v3.0.0 Release，`ksud-aarch64-linux-android`），仅按上游协议原样随 App 分发。
 - 不提供任何绕过设备所有权的手段；本项目只用于自有设备的内核研究。
 
