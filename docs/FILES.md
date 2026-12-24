@@ -25,7 +25,7 @@
 
 **你只需要碰 `/data/local/tmp` 下这四个文件**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`（Release 附件 `ksu-root-files.zip` 里已经打包好）。
 
-**不想碰 adb**：直接装 Release 里的 `Ndlw09TempRoot-v1.1.5-signed.apk`（见下文 2.6 `app/`），上述四件套 + 首次部署辅助文件全部内置在 App 里，由 Shizuku 本地执行。
+**不想碰 adb**：直接装 Release 里的 `Ndlw09TempRoot-v1.1.6-signed.apk`（见下文 2.6 `app/`），上述四件套 + 首次部署辅助文件全部内置在 App 里，由 Shizuku 本地执行。
 
 ---
 
@@ -92,9 +92,9 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 
 | 附件 | 干什么的 | 什么时候用 | 风险 |
 |---|---|---|---|
-| `Ndlw09TempRoot-v1.1.5-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
+| `Ndlw09TempRoot-v1.1.6-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件；含独立「④ 登记管理器」按钮 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
 | `ksu-root-files.zip` | **四件套 + 首次部署辅助**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`，以及 `ksud`、`ksu-grant`、`ksu-setlabel`、`使用说明.txt` | 想直接恢复 root：解压后四件套 push 到 `/data/local/tmp/`；首次部署再把 3 个辅助文件推过去 | 低（按手册执行） |
-| `honor-pad-ndlw09-root-v1.1.5-source.tar.gz` | 与 `main` 分支一致的完整源码归档 | 离线查看 / 复查构建 | ⚪ 只读 |
+| `honor-pad-ndlw09-root-v1.1.6-source.tar.gz` | 与 `main` 分支一致的完整源码归档 | 离线查看 / 复查构建 | ⚪ 只读 |
 | `SHA256SUMS.txt` | 全部 Release 资产的 SHA-256 | 下载后校验完整性 | ⚪ 只读 |
 | `ksu-load` | 编译好的可执行文件（aarch64，约 200 KB） | 手动调试时单独跑 | 🔶 |
 | `ksu-a13.ko` / `kernel-syms.txt` / `ksu-restore.sh` | 同仓库内文件，方便单独下载 | — | — |

@@ -61,6 +61,10 @@ public class MainActivity extends Activity {
     };
     private static final String EXPECT_KERNEL = "5.15.194-android13-8-gd599c0bde165";
     private static final String EXPECT_MODEL = "NDL-W09";
+    private static final String MANAGER_PKG = "com.sukisu.nova";
+    private static final String MANAGER_CERT_SIZE = "860";
+    private static final String MANAGER_CERT_SHA256 =
+            "947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef";
 
     private static final int C_BG = 0xFFF4F6FB;
     private static final int C_INK = 0xFF0F172A;
@@ -80,7 +84,7 @@ public class MainActivity extends Activity {
     private ScrollView sv;
     private TextView pillView;
     private TextView valShizuku, valSelinux, valKsu, valBoot;
-    private TextView btnAuth, btnRun, btnOpenMgr, btnRefresh;
+    private TextView btnAuth, btnRun, btnOpenMgr, btnRegMgr, btnRefresh;
     private View progressCard;
     private ProgressBar progressBar;
     private TextView stepView, elapsedView, resultView;
@@ -277,8 +281,17 @@ public class MainActivity extends Activity {
         brlp.topMargin = dp(10);
         actCard.addView(btnRow, brlp);
 
+        // 独立按钮：只在用户需要时点；不自动改 /data/adb/ksu 配置
+        btnRegMgr = outlineButton("④ 登记管理器（管理器显示「未安装」时点）");
+        btnRegMgr.setOnClickListener(v -> registerManager());
+        LinearLayout.LayoutParams reglp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        reglp.topMargin = dp(8);
+        actCard.addView(btnRegMgr, reglp);
+
         TextView tip = new TextView(this);
-        tip.setText("先用 Shizuku App 启动服务（无线调试 / 本地 adb），再点 ① 授权；全程不联网、不依赖远程 adb。");
+        tip.setText("先用 Shizuku App 启动服务（无线调试 / 本地 adb），再点 ① 授权；全程不联网、不依赖远程 adb。\n" +
+                "若 ③ 打开管理器后显示「未安装」，点 ④ 登记管理器，再强行停止并重新打开管理器。");
         tip.setTextSize(11);
         tip.setTextColor(C_SUB);
         tip.setLineSpacing(dp(2), 1f);
@@ -757,7 +770,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("确认获取临时 Root？")
                 .setMessage("1. 同一次开机只允许尝试一次；失败后请重启再试。\n" +
-                        "2. 过程中会短暂把 SELinux 切到 Permissive 并写入内核内存，小概率导致冻结/重启。\n" +
+                        "2. 全程保持 SELinux Enforcing，通过 AVC 节点放行模块加载，不写 selinux_state。\n" +
                         "3. 不写任何系统分区，重启后 root 失效。")
                 .setPositiveButton("开始", (d, w) -> doRun())
                 .setNegativeButton("取消", null).show();
@@ -802,7 +815,7 @@ public class MainActivity extends Activity {
                 if (code == 0) {
                     ok = true;
                     setStep("完成：临时 Root 已就绪（本次开机有效）");
-                    showResult(true, "成功：uid=0 / u:r:ksu:s0，临时 Root 已生效。\n现在可以点「③ 打开管理器」授权其他 App。");
+                    showResult(true, "成功：uid=0 / u:r:ksu:s0，临时 Root 已生效。\n现在可以点「③ 打开管理器」；若管理器显示未安装，点「④ 登记管理器」。");
                     appendLog("[+] 成功：临时 Root 已就绪。\n");
                 } else {
                     String detail = "";
@@ -834,7 +847,7 @@ public class MainActivity extends Activity {
                     if (fOk) {
                         new AlertDialog.Builder(MainActivity.this)
                                 .setTitle("✅ 成功")
-                                .setMessage("临时 Root 已就绪（uid=0 / u:r:ksu:s0）。\n点「③ 打开管理器」授权其他 App。")
+                                .setMessage("临时 Root 已就绪（uid=0 / u:r:ksu:s0）。\n点「③ 打开管理器」；若显示未安装，点「④ 登记管理器」。")
                                 .setPositiveButton("知道了", null).show();
                     } else {
                         new AlertDialog.Builder(MainActivity.this)
@@ -845,6 +858,69 @@ public class MainActivity extends Activity {
                 });
                 refreshStatus();
                 ui.postDelayed(() -> refreshStatus(), 800);
+            }
+        });
+    }
+
+    /**
+     * 独立按钮：把 SukiSU 管理器登记为动态管理器。
+     * 只在用户主动点击时执行，不写入任何分区/模块，只改 /data/adb/ksu/.dynamic_managers。
+     */
+    private void registerManager() {
+        if (running.get()) { toast("正在运行中，请等待"); return; }
+        if (!shizukuReady() || !shizukuGranted()) {
+            appendLog("[-] 请先点 ① 授权 Shizuku\n");
+            ensureShizuku(true);
+            return;
+        }
+        if (!running.compareAndSet(false, true)) return;
+        btnRegMgr.setAlpha(0.5f);
+        appendLog("\n========== 登记管理器 ==========\n");
+
+        bg.execute(() -> {
+            boolean ok = false;
+            String out = "";
+            try {
+                String su = runSimple("timeout 3 /system/bin/su -c id 2>/dev/null | head -1").trim();
+                if (!su.contains("uid=0")) {
+                    appendLog("[-] su 不可用：" + su + "\n");
+                    toast("请先点 ② 获取临时 Root，再点 ④ 登记管理器");
+                    return;
+                }
+                String o1 = runSimple("timeout 5 /system/bin/su -c '/data/adb/ksud manager set-enabled true' 2>&1").trim();
+                String o2 = runSimple("timeout 5 /system/bin/su -c '/data/adb/ksud manager add " +
+                        MANAGER_PKG + " " + MANAGER_CERT_SIZE + " " + MANAGER_CERT_SHA256 + "' 2>&1").trim();
+                String o3 = runSimple("timeout 5 /system/bin/su -c '/data/adb/ksud manager list' 2>&1").trim();
+                out = ("set-enabled: " + o1 + "\nadd: " + o2 + "\nlist: " + o3).trim();
+                appendLog(out + "\n");
+                ok = o3.contains(MANAGER_PKG) && o3.contains("enabled: true");
+                if (ok) {
+                    runSimple("am force-stop " + MANAGER_PKG);
+                    appendLog("[+] 已登记 " + MANAGER_PKG + "，已结束管理器进程，请重新打开。\n");
+                } else {
+                    appendLog("[-] 登记失败，请检查上面的输出。\n");
+                }
+            } catch (Throwable t) {
+                appendLog("[-] 异常: " + t + "\n");
+                out = String.valueOf(t);
+            } finally {
+                final boolean fOk = ok;
+                final String fOut = out;
+                running.set(false);
+                ui.post(() -> {
+                    btnRegMgr.setAlpha(1f);
+                    if (fOk) {
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("✅ 已登记管理器")
+                                .setMessage("已登记 " + MANAGER_PKG + "。\n请点「③ 打开管理器」；正常会显示「工作中 / 越狱模式」。")
+                                .setPositiveButton("知道了", null).show();
+                    } else {
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("登记未成功")
+                                .setMessage(TextUtils.isEmpty(fOut) ? "详见日志" : fOut)
+                                .setPositiveButton("知道了", null).show();
+                    }
+                });
             }
         });
     }

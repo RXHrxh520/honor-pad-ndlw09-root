@@ -39,7 +39,7 @@
 >
 > **仅支持 NDL-W09 / MagicOS 10.0.0.155 这一构建，不适配其他机型或版本；同一构建内会继续修 bug 和改进 App。** 本仓库围绕 **HONOR Pad X8a（NDL-W09）+ MagicOS 10.0.0.155 + 内核 `5.15.194-android13-8-gd599c0bde165`** 这一组固定环境编写与验证：
 > - **不扩展适配**：不发布适配其他机型、其他系统版本、其他内核版本、其他构建号的分支或版本，也不接受这类适配请求；
-> - **同一构建内可修 bug 和 App**：只针对这组固件组合修复问题、改进 Android App 与文档（当前 Release：v1.1.5）；
+> - **同一构建内可修 bug 和 App**：只针对这组固件组合修复问题、改进 Android App 与文档（当前 Release：v1.1.6）；
 > - 如果你的内核版本不是 `5.15.194-android13-8-gd599c0bde165`，本仓库的 `.ko`、符号表、偏移补丁**全部不适用**，**请勿套用**，硬跑可能黑屏 / 反复重启。
 >
 > **发布渠道**：只通过 GitHub **RXHrxh520/honor-pad-ndlw09-root** 的 Releases 发布。其它同名仓库、网盘、下载站、镜像站均非本人发布；自行编译请标注「非官方构建」，不要使用官方标识。请核对 Release 发布者与 SHA-256。
@@ -165,7 +165,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 - 下载：最新签名 APK（包名 `rxh.ndlw09.root`，应用名「临时root」）见 [Releases](https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest)
 - 构建：`cd app && gradle assembleRelease`（需 Android SDK Platform 37、JDK 17+、Gradle 9.8+；正式签名配置放 `app/local.properties`，模板见 `app/local.properties.example`）
-- 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」
+- 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」；若管理器显示「未安装」，点独立按钮「④ 登记管理器」后再重新打开管理器（该按钮只在手动点击时执行，不改分区、不装模块）
 - 脚本遵守「同一次开机只尝试一次」守卫，失败后请重启再试
 
 ## 仓库结构
