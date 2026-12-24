@@ -39,7 +39,7 @@
 >
 > **仅支持 NDL-W09 / MagicOS 10.0.0.155 这一构建，不适配其他机型或版本；同一构建内会继续修 bug 和改进 App。** 本仓库围绕 **HONOR Pad X8a（NDL-W09）+ MagicOS 10.0.0.155 + 内核 `5.15.194-android13-8-gd599c0bde165`** 这一组固定环境编写与验证：
 > - **不扩展适配**：不发布适配其他机型、其他系统版本、其他内核版本、其他构建号的分支或版本，也不接受这类适配请求；
-> - **同一构建内可修 bug 和 App**：只针对这组固件组合修复问题、改进 Android App 与文档（当前 Release：v1.1.3）；
+> - **同一构建内可修 bug 和 App**：只针对这组固件组合修复问题、改进 Android App 与文档（当前 Release：v1.1.5）；
 > - 如果你的内核版本不是 `5.15.194-android13-8-gd599c0bde165`，本仓库的 `.ko`、符号表、偏移补丁**全部不适用**，**请勿套用**，硬跑可能黑屏 / 反复重启。
 >
 > **发布渠道**：只通过 GitHub **RXHrxh520/honor-pad-ndlw09-root** 的 Releases 发布。其它同名仓库、网盘、下载站、镜像站均非本人发布；自行编译请标注「非官方构建」，不要使用官方标识。请核对 Release 发布者与 SHA-256。
@@ -52,7 +52,7 @@
 
 本项目把一路调通的**运行期 late-load 方案**完整固化下来：
 
-- 用 **CVE-2026-99491** 拿到内核任意写，临时打开 permissive 窗口；
+- 用 **CVE-2026-99491** 拿到内核任意写，通过 AVC 决策节点临时放行 `finit_module`（SELinux 全程保持 Enforcing）；
 - 把已适配本机内核的 **KernelSU 模块**（SukiSU-Nova v3.0.0 的 `android13-5.15` ko，已打三处结构体偏移补丁）灌进内核；
 - 管理器正常授权，`su -c id` 变 `uid=0(root) / u:r:ksu:s0`，得到**真 root**。
 
@@ -72,10 +72,10 @@
 ## 它是怎么工作的（一步看懂）
 
 1. **触发漏洞**：CVE-2026-99491，HID wacom sibling `input_dev` 的 UAF，从 `shell` 域经 `/dev/uhid` 触发，拿到内核任意写；
-2. **拉宽加载窗口**：改 `selinux_state` 临时进入 permissive（`/sys/fs/selinux/enforce` 写需要 `CAP_MAC_ADMIN`，会被 SELinux 拒绝），临时清 `sig_enforce` / `modules_disabled`；
+2. **放行加载**：不修改 `selinux_state`，而是把 `selinux_capable` / `selinux_kernel_read_file` 拒绝时生成的 AVC 决策节点标成 `AVD_FLAGS_PERMISSIVE`，只放行本次模块加载（SELinux 保持 Enforcing）；同时清 `sig_enforce` / `modules_disabled`；
 3. **适配模块**：上游 `android13-5.15` 的 ko 与这颗内核结构体布局不一致，补三组偏移 —— ① `inode.i_fsnotify_marks` `0x2c0→0x2a0`；② `task_struct` 整体 `+0x70`（13 组字段映射 + `signal`/`thread_node`/`tasks`/`pid`/`real_parent`/`parent`/`cred`/`comm`）；③ `crypto_shash` 内 `crypto_tfm` `0x80→0x40`（`0x91020261→0x91010261`）；`ko_patch` 按运行时 **KASLR slide** 重写重定位；
 4. **加载 + 收尾**：`finit_module` 成功后模块 init 自动 crown 管理器（uid 自动识别）、`allow_shell=1`；安装 `/data/adb/ksud`（标签 `u:object_r:ksu_file:s0`）并 `ksud install`；
-5. **还原现场**：窗口结束恢复 SELinux Enforcing，正常使用。
+5. **收尾**：AVC 节点只影响当前这条加载决策，SELinux 一直是 Enforcing，正常使用。
 
 ## 上手步骤（第零步 → 第三步）
 

@@ -51,10 +51,10 @@ public class MainActivity extends Activity {
             "ksud", "ksu-grant", "ksu-setlabel"
     };
     private static final String[] MD5S = {
-            "41acae658bbd762a1016f3c61d6e7207",
-            "ecceb39d686bdb2592fcd0af0f8d779c",
+            "fa2a8f0b6bedaa5fa13bede025c49ee0",
+            "a4a977867b9d9ba3a7beaeb46a128f95",
             "9a2bff3994bedc86f54f023ffc1a1831",
-            "e9a4a31c13bf33fdd05e1d41c76f70f5",
+            "7948120c5fac7fabce15406f8a75bcce",
             "b49d0170c23978ef507378a39fe6f048",
             "445a932ec5cb889541c17681c4c85af6",
             "30dbe28701330615742ded5175166350"

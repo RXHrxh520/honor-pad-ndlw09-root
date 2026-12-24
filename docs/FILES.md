@@ -25,7 +25,7 @@
 
 **你只需要碰 `/data/local/tmp` 下这四个文件**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`（Release 附件 `ksu-root-files.zip` 里已经打包好）。
 
-**不想碰 adb**：直接装 Release 里的 `Ndlw09TempRoot-v1.1.3-signed.apk`（见下文 2.6 `app/`），上述四件套 + 首次部署辅助文件全部内置在 App 里，由 Shizuku 本地执行。
+**不想碰 adb**：直接装 Release 里的 `Ndlw09TempRoot-v1.1.5-signed.apk`（见下文 2.6 `app/`），上述四件套 + 首次部署辅助文件全部内置在 App 里，由 Shizuku 本地执行。
 
 ---
 
@@ -35,7 +35,7 @@
 
 | 文件 | 干什么的 | 能不能直接跑 | 风险等级 | 许可 |
 |---|---|---|---|---|
-| `exploit/exp.c` | **主程序**。先触发 CVE-2026-99491（wacom HID 的 `input_dev` UAF），拿到内核任意写；再临时打开 permissive、清模块签名检查，把 `ksu-a13.ko` 灌进内核 | ❌ 是源码不是程序，需要先编译成 `ksu-load` | 🔶 中：会短暂把 SELinux 切 permissive 并灌模块；环境不匹配时有小概率内核 panic / 重启 | GPL-2.0-only |
+| `exploit/exp.c` | **主程序**。先触发 CVE-2026-99491（wacom HID 的 `input_dev` UAF），拿到内核任意写；再通过 AVC 决策节点临时放行 `finit_module` 并清模块签名检查，把 `ksu-a13.ko` 灌进内核 | ❌ 是源码不是程序，需要先编译成 `ksu-load` | 🔶 中：会灌内核模块；SELinux 保持 Enforcing，环境不匹配时有小概率内核 panic / 重启 | GPL-2.0-only |
 | `exploit/vuln_precheck.h` | 被 `exp.c` 引用。跑之前先核对内核版本、`/dev/uhid`、模块签名状态等 | ❌ 头文件，不单独编译 | ⚪ 无（只读检查） | GPL-2.0-only |
 | `exploit/ko_patch.c` | 把 `.ko` 里的符号地址按运行时 **KASLR slide** 重写；`main` 已改名 `ko_patch_cli` 供串接 | ❌ 源码，编进 `ksu-load` | ⚪ 只改内存里的 ko 副本，不写盘 | GPL-2.0-only |
 | `exploit/ksu_boot.c` | **KernelSU 阶段**：把修好的 ko 用 `finit_module` 灌进去、等模块 init、crown 管理器、`GRANT_ROOT` | ❌ 源码，编进 `ksu-load` | 🔶 中：会挂载内核模块 | GPL-2.0-only |
@@ -92,9 +92,9 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 
 | 附件 | 干什么的 | 什么时候用 | 风险 |
 |---|---|---|---|
-| `Ndlw09TempRoot-v1.1.3-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
+| `Ndlw09TempRoot-v1.1.5-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
 | `ksu-root-files.zip` | **四件套 + 首次部署辅助**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`，以及 `ksud`、`ksu-grant`、`ksu-setlabel`、`使用说明.txt` | 想直接恢复 root：解压后四件套 push 到 `/data/local/tmp/`；首次部署再把 3 个辅助文件推过去 | 低（按手册执行） |
-| `honor-pad-ndlw09-root-v1.1.3-source.tar.gz` | 与 `main` 分支一致的完整源码归档 | 离线查看 / 复查构建 | ⚪ 只读 |
+| `honor-pad-ndlw09-root-v1.1.5-source.tar.gz` | 与 `main` 分支一致的完整源码归档 | 离线查看 / 复查构建 | ⚪ 只读 |
 | `SHA256SUMS.txt` | 全部 Release 资产的 SHA-256 | 下载后校验完整性 | ⚪ 只读 |
 | `ksu-load` | 编译好的可执行文件（aarch64，约 200 KB） | 手动调试时单独跑 | 🔶 |
 | `ksu-a13.ko` / `kernel-syms.txt` / `ksu-restore.sh` | 同仓库内文件，方便单独下载 | — | — |
@@ -139,7 +139,7 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 | 动作 | 改什么 | 重启后还在吗 |
 |---|---|---|
 | `adb push` 四件套 | `/data/local/tmp/` | 在（`/data` 持久） |
-| `ksu-restore.sh` → `ksu-load` | 内核内存、临时 `selinux_state`，加载 `ksu-a13.ko`，恢复 Enforcing | **不在**（内存态，重启即消失，需再跑一次） |
+| `ksu-restore.sh` → `ksu-load` | 内核内存、临时 AVC 决策节点，加载 `ksu-a13.ko`（SELinux 始终 Enforcing） | **不在**（内存态，重启即消失，需再跑一次） |
 | 模块 init | 自动识别 SukiSU 管理器并 crown（uid 自动识别）、`allow_shell=1` | 模块加载期间有效 |
 | `ksu-setlabel` + `ksud install` | `/data/adb/ksud`、`/data/adb/ksu/bin/*` 与 SELinux 标签 | 在（文件持久，但模块仍需每次重启后重新加载） |
 | 不碰 | `/system`、`/vendor`、`/boot` 分区（dm-verity 只读） | — |

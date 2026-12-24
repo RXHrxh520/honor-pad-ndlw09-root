@@ -33,10 +33,10 @@ ksu-restore.sh     # 一键恢复脚本
 
 ## 0.5 用 Android App 一键执行（推荐，免电脑 / 免公网 adb）
 
-不想每次连电脑敲 adb，可以直接装 Release 里的 **`Ndlw09TempRoot-v1.1.3-signed.apk`**（包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk Android 10 / targetSdk Android 17）：
+不想每次连电脑敲 adb，可以直接装 Release 里的 **`Ndlw09TempRoot-v1.1.5-signed.apk`**（包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk Android 10 / targetSdk Android 17）：
 
 1. 先装并打开一次 **SukiSU-Nova v3.0.0 管理器 APK**（同第 0 节第零步）；
-2. 安装 `Ndlw09TempRoot-v1.1.3-signed.apk`（若装过旧包名 `com.rxhrxh.ndlw09root` 的 v1.0，先卸载旧包）；
+2. 安装 `Ndlw09TempRoot-v1.1.5-signed.apk`（若装过旧包名 `com.rxhrxh.ndlw09root` 的 v1.0，先卸载旧包）；
 3. 启动 **Shizuku**（已通过无线调试 / 本机 adb 启动并授权；不需要电脑连着，也不需要公网 adb）；
 4. 打开「临时root」→ 点「① 授权 Shizuku」→ 点「② 获取临时 Root」；
 5. 等待进度条走完：App 会把内置的 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`、`ksud`、`ksu-grant`、`ksu-setlabel` 部署到 `/data/local/tmp` 并执行恢复脚本，完成后明确弹出成功（`uid=0 / u:r:ksu:s0`）或失败原因；
@@ -169,7 +169,7 @@ adb shell su -c "cat /proc/modules | grep kernelsu"
 | 加载后黑屏 / 冻结 / 自动重启 | 内核环境不一致，或模块加载窗口撞上系统忙时 | **等它自己恢复（或长按电源键+音量下强制重启）**，重启后核对版本，再跑一次；连续多次失败不要再试 |
 | `su` 能用但管理器显示未授权 | `GRANT_ROOT` 没发出去 / 管理器包名没被识别 | 先确认 `su -c id` 是 `u:r:ksu:s0`；再重新跑一次恢复脚本；仍不行看第 5 节 `ksud install` |
 | `ksud install` 报权限 / 标签错误 | `/data/adb/ksud` 的 SELinux 标签没打对 | 重新执行 `setlabel ... u:object_r:ksu_file:s0` 再 install |
-| `finit_module` 报 `Operation not permitted` | 模块签名检查没被临时关掉 / SELinux 没进 permissive 窗口 | 重跑整条脚本，不要只手动 insmod |
+| `finit_module` 报 `Operation not permitted` | 能力检查的 AVC 节点未命中 / 模块签名检查没被关掉 | 重跑整条脚本，不要只手动 insmod |
 | 设备上 `/data/local/tmp/ksu-load` 是旧版 | 老版本 `ksu-load` 打印前缀是 `exp_ndl3` | 从 Release 重新 push 新的 `ksu-load`（打印 `ksu-load start`）即可 |
 
 ---
@@ -192,7 +192,7 @@ STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kern
 
 | 参数 | 含义 |
 |---|---|
-| `STAGE=5` | 跑完整链路：利用 → permissive 窗口 → 加载 ko → GRANT_ROOT |
+| `STAGE=5` | 跑完整链路：利用 → AVC 节点放行 → 加载 ko → GRANT_ROOT（SELinux 保持 Enforcing） |
 | `NO_KMSGLOG=1` | 不额外抓 kmsg 日志（减少开销） |
 | `--spray 2048` | 堆喷数量（本机实测值） |
 | `--cpu 3` | 绑定到 CPU 3 上执行（本机实测值） |

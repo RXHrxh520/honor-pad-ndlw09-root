@@ -35,7 +35,7 @@ rm -f exp5.log cve99491.exec.out cve99491.ksu.out cve99491.out cve99491.sh.out d
 [ -s $T/kernel-syms.txt ] || { echo "[!] 缺少 $T/kernel-syms.txt，请重新 push 四件套"; exit 1; }
 # 防呆②：ko 必须和发布版 MD5 一致（避免 flash 回滚/损坏后把坏 ko 灌进内核）
 KO_MD5=$(md5sum $T/ksu-a13.ko 2>/dev/null | cut -d' ' -f1)
-if [ "$KO_MD5" != "ecceb39d686bdb2592fcd0af0f8d779c" ]; then
+if [ "$KO_MD5" != "a4a977867b9d9ba3a7beaeb46a128f95" ]; then
     echo "[!] ksu-a13.ko 校验失败（当前 $KO_MD5），请重新 push 并 sync 后再试"
     exit 1
 fi
@@ -46,11 +46,11 @@ KPID=$!
 
 explain_fail() {
     if grep -q 'finit_module=-1' $T/exp5.log 2>/dev/null; then
-        echo "[!] 失败原因：SELinux 已临时切 Permissive，但内核拒绝加载模块（modules_disabled 写入未命中或模块校验失败），子进程已恢复 Enforcing。"
+        echo "[!] 失败原因：模块加载被内核拒绝（SELinux AVC 节点授权未命中或模块校验失败），已中止，SELinux 保持 Enforcing。"
     elif grep -q 'verify: enforce=' $T/exp5.log 2>/dev/null; then
-        echo "[!] 失败原因：三处内核写入未命中（SELinux 仍为 Enforcing），已自动中止，未加载模块。"
+        echo "[!] 失败原因：临时权限写入未命中（SELinux 仍为 Enforcing），已自动中止，未加载模块。"
     elif grep -q 'module gate still closed' $T/exp5.log 2>/dev/null; then
-        echo "[!] 失败原因：SELinux 临时切 Permissive 成功，但 modules_disabled 写入未命中（探针 EPERM），已中止并恢复 Enforcing。"
+        echo "[!] 失败原因：内核模块加载门仍未放行（EPERM：能力/模块禁用检查未通过），已中止。"
     elif grep -q 'module pre-patch failed' $T/exp5.log 2>/dev/null; then
         echo "[!] 失败原因：模块预修补失败，已中止，未加载模块。"
     elif grep -q 'caps incomplete' $T/exp5.log 2>/dev/null; then
