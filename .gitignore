@@ -1,0 +1,17 @@
+# build artifacts
+*.o
+*.out
+*.log
+ksu-load
+/exp
+build/
+
+# device dumps / logs
+catch/
+kmsg*.log
+exp*.log
+dump*.txt
+
+# local
+.DS_Store
+docs/WRITEUP.md

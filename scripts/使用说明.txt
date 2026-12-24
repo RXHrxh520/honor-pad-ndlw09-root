@@ -1,0 +1,18 @@
+KernelSU 重启后恢复（无需联网/无需远程协助）
+
+设备端 /data/local/tmp 需要这 4 个文件：
+  ksu-a13.ko      —— 已适配本机内核的 KernelSU 模块
+  ksu-load        —— 加载器（CVE-2026-99491 临时 root + 加载模块 + 安装用户态）
+  ko-syms.txt     —— 本机内核 5.15.194 符号表
+  ksu-restore.sh  —— 一键恢复脚本
+
+方式 A（文件已在设备上，直接一条命令）：
+  adb shell sh /data/local/tmp/ksu-restore.sh
+
+方式 B（从零开始，任意电脑）：
+  adb push ksu-a13.ko ksu-load ko-syms.txt ksu-restore.sh /data/local/tmp/
+  adb shell chmod 755 /data/local/tmp/ksu-load /data/local/tmp/ksu-restore.sh
+  adb shell sh /data/local/tmp/ksu-restore.sh
+
+脚本会：检测模块 → 以 adb shell(uid 2000) 身份跑 ksu-load 加载模块 → 轮询 /proc/modules → 验证 su -c id。
+成功后可用：su、ksud、/data/adb/ksu/*。日常避免真重启可用：su -c "/data/adb/ksud soft-reboot"
