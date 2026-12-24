@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | **本仓库原创** | `README.md`、`docs/`、`THIRD_PARTY_NOTICES.md`、`scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`、`.gitignore` | **MIT**（见仓库根目录 `LICENSE`） | Copyright (c) 2026 软小寒 | 可以自由使用、修改、再分发，保留版权声明即可 |
 | **派生自上游的研究代码** | `exploit/exp.c`、`exploit/ko_patch.c`、`exploit/ksu_boot.c`、`exploit/ksu_boot.h`、`exploit/vuln_precheck.h` | **GPL-2.0-only**（文件头 SPDX 已标注） | Copyright (C) 2026 woshigenm，由软小寒修改适配 NDL-W09 | 可以自由使用、修改、再分发；**再分发修改版必须同样以 GPL-2.0 开源并保留版权声明** |
-| **KernelSU 内核模块** | `lkm/ksu-a13.ko`（已打结构体补丁）、`lkm/ksu-a13.orig.ko`（未改动原版） | **GPL-2.0** | KernelSU / SukiSU-Nova v3.0.0，Copyright (C) KernelSU 作者及贡献者 | 遵循 GPL-2.0；对应源码见下方第 4 节 |
+| **KernelSU 内核模块** | `lkm/ksu-a13.ko`（已打结构体补丁）、`lkm/ksu-a13.orig.ko`（上游官方原始构建产物，SHA-256 `d28d9aef…`，仅作对照） | **GPL-2.0** | KernelSU / SukiSU-Nova v3.0.0，Copyright (C) KernelSU 作者及贡献者 | 遵循 GPL-2.0；对应源码见下方第 4 节 |
 | **内核符号表数据** | `lkm/kernel-syms.txt` | **GPL-2.0**（随内核符号数据） | 由本机 `vmlinux` 提取，只有符号名与地址，不含设备私有数据 | 属于内核衍生的数据表，随本项目按 GPL-2.0 对待 |
 | **厂商内核产物（仅 Release 附件，不在 git 源码树里）** | `boot-155.img`、`kernel-5.15.194-Image`、`kernel-5.15.194-vmlinux.elf`、`kernel-5.15.194-btf.bin` | 内核主体 **GPL-2.0**；厂商驱动/固件部分版权归 **荣耀（HONOR）** | 从荣耀官方公开 OTA 全量包（`update.hihonorcdn.com`）原样提取，**未做任何修改** | 仅供同机型学习研究、恢复用途；请勿商用或二次分发为自有作品 |
 | **用户态组件（只给链接，不在仓库里放二进制）** | SukiSU-Nova 管理器 APK、`ksud-aarch64-linux-android` | **GPL-2.0 / GPL-3.0**（见上游仓库） | SukiSU-Nova / KernelSU 官方 Release | 请到上游官方 Release 下载，遵循上游协议 |
@@ -49,11 +49,11 @@ MIT 完整正文见根目录 [`LICENSE`](LICENSE)。你可以随便用、随便�
 
 | 项 | 说明 |
 |---|---|
-| 文件 | `lkm/ksu-a13.ko`（已适配本机）、`lkm/ksu-a13.orig.ko`（未改动原版） |
+| 文件 | `lkm/ksu-a13.ko`（已适配本机）、`lkm/ksu-a13.orig.ko`（上游官方原始构建产物，SHA-256 `d28d9aef…`，仅作对照） |
 | 来源 | SukiSU-Nova v3.0.0 的 `android13-5.15` 构建产物（`ksu` 模块），上游为 KernelSU |
 | 许可证 | GPL-2.0（KernelSU 项目协议） |
 | 是否修改 | `ksu-a13.ko` 在二进制层面打了三组结构体偏移补丁：① `inode.i_fsnotify_marks` 0x2c0→0x2a0；② `task_struct` 整体 +0x70；③ `crypto_shash` 内 `crypto_tfm` 0x80→0x40。改动点全部记录在公开文档里 |
-| 对应源码获取 | 上游源码：<https://github.com/SukiSU-Ultra/SukiSU-Nova>（tag `v3.0.0`）；本仓库的改动以文档描述的偏移补丁形式给出，可据此复现；`ksu-a13.orig.ko` 就是未改动的原始构建产物，可自行对比 |
+| 对应源码获取 | 上游源码：<https://github.com/SukiSU-Nova/SukiSU-Nova>（tag `v3.0.0`）；本仓库的改动以文档描述的偏移补丁形式给出，可据此复现；`ksu-a13.orig.ko` 是与官方 v3.0.0 原始构建产物一致的未改动文件，可自行对比 |
 | 用户态 `ksud` | 建议到 SukiSU-Nova v3.0.0 官方 Release 下载 `ksud-aarch64-linux-android`，本仓库不放该二进制 |
 
 ---
@@ -82,15 +82,16 @@ MIT 完整正文见根目录 [`LICENSE`](LICENSE)。你可以随便用、随便�
 | **CVE-2026-99491**（woshigenm） | 本方案利用链的来源（HID wacom sibling `input_dev` UAF） | GPL-2.0 | <https://github.com/woshigenm/CVE-2026-99491> |
 | **CVE-2026-98260**（woshigenm） | `ko_patch` 工具最初来源 | MIT | 同作者项目 |
 | **KernelSU** | 内核级 root 框架 | GPL-2.0 | <https://github.com/tiann/KernelSU> |
-| **SukiSU-Nova** | 提供 `android13-5.15` ko 与管理器 v3.0.0（build 35000） | GPL-2.0 / GPL-3.0 | <https://github.com/SukiSU-Ultra/SukiSU-Nova> |
+| **SukiSU-Nova** | 提供 `android13-5.15` ko 与管理器 v3.0.0（build 35000） | GPL-2.0 / GPL-3.0 | <https://github.com/SukiSU-Nova/SukiSU-Nova> |
 | **Linux Kernel 5.15.194** | 目标内核 | GPL-2.0 | <https://www.kernel.org> |
+| **Shizuku API**（`dev.rikka.shizuku:api` / `provider` 13.1.5） | Android App 的本地 shell 通道（仅编译进 APK，不修改） | Apache-2.0 | <https://github.com/RikkaApps/Shizuku> |
 
 ---
 
 ## 7. 我不保留 / 不提供的东西
 
 - 不提供其他机型的 ko、偏移表、符号表（本项目只维护这一版，原因见 README 的维护范围声明）。
-- 不提供 SukiSU 管理器 APK 与 `ksud` 二进制（请走上游官方 Release）。
+- 不提供 SukiSU 管理器 APK（请走上游官方 Release）；Android App 的 assets 里为首次部署方便内置了上游 GPL 协议的 `ksud` 二进制（来源：SukiSU-Nova v3.0.0 Release，`ksud-aarch64-linux-android`），仅按上游协议原样随 App 分发。
 - 不提供任何绕过设备所有权的手段；本项目只用于自有设备的内核研究。
 
 ---

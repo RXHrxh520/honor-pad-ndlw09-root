@@ -77,7 +77,13 @@
 4. **加载 + 收尾**：`finit_module` 成功后模块 init 自动 crown 管理器（uid 自动识别）、`allow_shell=1`；安装 `/data/adb/ksud`（标签 `u:object_r:ksu_file:s0`）并 `ksud install`；
 5. **还原现场**：窗口结束恢复 SELinux Enforcing，正常使用。
 
-## 三步上手
+## 上手步骤（第零步 → 第三步）
+
+### 第零步：安装管理器 APK 并打开一次
+
+先安装 **[SukiSU-Nova v3.0.0 管理器 APK](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0)**（arm64-v8a，build 35000），安装后**打开一次**。首次部署（新机或恢复出厂后）还需要 `ksud-aarch64-linux-android` 与 `setlabel` 小工具，详见 [docs/USAGE.md 第 5 节](docs/USAGE.md)；Android App 已内置这些文件，可跳过手工部署。
+
+> 不装管理器直接跑后面几步，`ensure_ksud()` 会报 `[-] ksu: no manager apk and no /data/adb/ksud`，拿不到 root。
 
 ### 第一步：核对内核版本（不一致就停手）
 
@@ -114,10 +120,10 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 ## 功能亮点
 
 - **真 root**：KernelSU（SukiSU-Nova v3.0.0）框架，`su -v` 显示 `3.0.0:KernelSU`，管理器可正常授权；
-- **不刷机、不改分区**：全程只动内核内存与 `/data`，BL 锁 / dm-verity 一个都没碰，不存在救砖；
+- **不写系统分区**：全程只动内核内存与 `/data`，不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据；
 - **设备端自足**：四件套放 `/data/local/tmp`，用 `adb shell` 本地执行，**不联网、不依赖远程协助、不依赖 IP/端口**；
 - **一次跑通**：已知的三处结构体偏移差异已全部补齐，`ksu-restore.sh` 一条命令完成「加载 → 轮询 → 验证」；
-- **风险已知且可控**：最坏情况是加载窗口内触发内核 oops 导致冻结/黑屏重启，重启后恢复原状，不会变砖；
+- **风险已知且可控**：不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据；
 - **文件说明透明**：每个文件干什么、能不能手动执行、风险等级都写在 [docs/FILES.md](docs/FILES.md)，照着看不会瞎跑。
 
 ## 为什么可以放心用
@@ -134,13 +140,13 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 |---|---|
 | 重启后 root 还在吗？ | 不在。内存态 root 重启即消失，再跑一次 `adb shell sh /data/local/tmp/ksu-restore.sh` 就回来（文件都在 `/data` 不会丢） |
 | 需要重新推四件套吗？ | 不需要。只要没恢复出厂 / 没手动删 `/data/local/tmp`，每次重启后只跑脚本 |
-| 会不会变砖？ | 不会。全程不写任何系统分区；最坏情况是加载窗口内 oops 导致黑屏/冻结，强制重启后恢复原状 |
+| 会不会变砖？ | 不写系统分区，不存在刷坏分区导致需要救砖；最坏情况是内核 oops 导致黑屏/重启，极端情况下可能丢失未保存数据 |
 | 为什么偶尔会黑屏/自动重启？ | 在 `finit_module` 窗口内撞上系统忙或环境不符时，5.15 这颗内核可能触发保护性重启，属已知风险，重启后重跑即可 |
 | 能用在别的荣耀平板 / 别的系统版本吗？ | **不能**。只维护这一版、只对应 NDL-W09 / MagicOS 10.0.0.155 / `5.15.194-android13-8-gd599c0bde165` 这一组，别硬套 |
 | 恢复出厂设置后还能用吗？ | 文件会被清掉，按 [使用手册](docs/USAGE.md) 第 2 节重新推四件套，再按第 5 节装 `ksud` 即可，方案本身不受影响 |
 | 管理器显示未授权 / `su` 没反应？ | 先看 `su -c id` 是否是 `u:r:ksu:s0`；再重跑一次恢复脚本；仍不行看手册第 5、6 节 |
 | 怎么卸载？ | 重启平板就没了（运行期）；要删文件见手册第 9 节 |
-| `ksu-a13.orig.ko` 是干嘛的？ | 未打补丁的对照文件，**不要加载**，会崩（详见 [docs/FILES.md](docs/FILES.md)） |
+| `ksu-a13.orig.ko` 是干嘛的？ | 上游官方**未改动的原始构建产物**（SHA-256 `d28d9aef…`），仅作对照，**不要加载**，会崩（详见 [docs/FILES.md](docs/FILES.md)） |
 
 ## 文档
 
@@ -151,26 +157,34 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 | 哪些协议是我的、哪些是别人的 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | 下载四件套与内核产物 | [Releases](https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest) |
 
+## Android App（一键本地执行，免公网 adb）
+
+`app/` 目录提供一款 Android 客户端：**最低 Android 10（API 29），最高 Android 17（API 37）**。App 内置 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh` 等全部运行文件，通过 **Shizuku**（由本地 adb / 无线调试启动的 shell 通道）在本机直接执行，不再需要电脑或公网 adb。
+
+- 构建：`cd app && gradle assembleDebug`（需 Android SDK Platform 37、JDK 17+、Gradle 9.8+）
+- 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」
+- 脚本遵守「同一次开机只尝试一次」守卫，失败后请重启再试
+
 ## 仓库结构
 
 | 目录 / 文件 | 内容 |
 |---|---|
 | `exploit/` | CVE-2026-99491 利用与 KernelSU 串接源码（`exp.c`、`ksu_boot.c`、`ko_patch.c`、`ksu_boot.h`、`vuln_precheck.h`） |
-| `lkm/` | 已适配本机内核的 `ksu-a13.ko`、未改动的对照 `ksu-a13.orig.ko`、内核符号表 `kernel-syms.txt` |
+| `lkm/` | 已适配本机内核的 `ksu-a13.ko`、上游官方未改动的原始对照 `ksu-a13.orig.ko`（SHA-256 `d28d9aef…`）、内核符号表 `kernel-syms.txt` |
 | `scripts/` | 设备端恢复脚本 `ksu-restore.sh`，辅助工具 `ksu-grant.c`、`ksu-setlabel.c` |
+| `app/` | Android 一键 App（minSdk 29 / targetSdk 37，Shizuku 本地执行）|
 | `docs/` | 使用手册 `USAGE.md`、文件说明 `FILES.md`（过程复盘 `WRITEUP.md` 不公开） |
 | `README.md` | 本页 |
 | `THIRD_PARTY_NOTICES.md` | 协议适用范围与第三方组件说明 |
 | `LICENSE` | 本仓库原创部分的 MIT 协议 |
 
-## 参与贡献
+## 参与贡献 / 归档说明
 
-本项目**只维护这一版**（只覆盖 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`），所以：
+本项目**只维护这一版**（只覆盖 NDL-W09 / MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`），且**仓库已归档（Archived）**：
 
-- 欢迎提 Issue 反馈问题、补充使用体验，或指出文档/说明里的错漏；
-- 欢迎提 PR 修正文档、脚本注释或明显笔误（改代码请保留原有 SPDX 与版权声明）；
-- **不接受**其他机型 / 其他内核版本的适配请求或 PR，也**不会**为此发布新版本；
-- 安全问题请私下联系作者，不要在 Issue 里贴利用细节。
+- **归档后不再处理 Issue / PR**，也不接受任何其他机型 / 其他内核版本的适配请求；
+- 发现问题请自行 **Fork** 修正，无需等待作者回复或合并；
+- 安全问题请私下联系作者，不要在公开 Issue 里贴利用细节。
 
 ## 开源协议
 
@@ -198,7 +212,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 | [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491) | — | 利用链与研究代码来源（本项目在其基础上做全量 kmsg 捕获、多轮偏移修正、KernelSU 串接） | GPL-2.0 |
 | woshigenm/CVE-2026-98260 | — | `ko_patch` 工具最初来源 | MIT |
 | [KernelSU](https://github.com/tiann/KernelSU) | — | 内核级 root 框架 | GPL-2.0 |
-| [SukiSU-Nova](https://github.com/SukiSU-Ultra/SukiSU-Nova) | v3.0.0（build 35000） | 提供 `android13-5.15` 内核模块、管理器 APK、`ksud` 用户态 | GPL-2.0 / GPL-3.0 |
+| [SukiSU-Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) | v3.0.0（build 35000） | 提供 `android13-5.15` 内核模块、管理器 APK、`ksud` 用户态 | GPL-2.0 / GPL-3.0 |
 | Linux Kernel | 5.15.194 | 目标内核 | GPL-2.0 |
 
 特别感谢 **woshigenm** 公开的 CVE-2026-99491 研究与利用代码 —— 没有那份工作，这份适配无从谈起。

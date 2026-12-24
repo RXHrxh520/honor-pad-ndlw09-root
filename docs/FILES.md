@@ -56,7 +56,7 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 | 文件 | 干什么的 | 能不能直接跑 | 风险等级 | 许可 |
 |---|---|---|---|---|
 | `lkm/ksu-a13.ko` | **适配好本机内核的 KernelSU 模块**（已补三处结构体偏移：`inode.i_fsnotify_marks` 0x2c0→0x2a0；`task_struct` 整体 +0x70；`crypto_shash` 里 `crypto_tfm` 0x80→0x40）。在 `ksu-restore.sh` 里会被 `ksu-load` 自动用 | ⚠️ 不能手动 `insmod`：它必须由 `ksu-load` 按 KASLR slide 重定位后加载；手动 insmod 会因为地址不对失败甚至 oops | 🔶 中：加载成功即获得 root；失败通常表现为丢回登录界面或冻结重启 | GPL-2.0 |
-| `lkm/ksu-a13.orig.ko` | **未打补丁的原始模块**，仅用于对照/研究/复现补丁差异 | ❌ **绝对不要加载它**：偏移不对，加载必崩/重启 | 🔴 高（误用会崩） | GPL-2.0 |
+| `lkm/ksu-a13.orig.ko` | **上游官方未改动的原始构建产物**（SHA-256 `d28d9aef604af9d50a74aa04a8651bf46ed9b2d3ef78a4cddbf7b631a773bb3f`），仅用于对照/研究/复现补丁差异 | ❌ **绝对不要加载它**：偏移不对，加载必崩/重启 | 🔴 高（误用会崩） | GPL-2.0 |
 | `lkm/kernel-syms.txt` | 从本机 `vmlinux` 提取的内核符号表（9 KB，约 230 个符号，link-time 地址）。`ksu-load` 用它算 `init_cred`、`commit_creds` 等目标地址 | ❌ 数据文件，给 `ksu-load --syms` 读的 | ⚪ 无 | GPL-2.0 |
 
 ---
@@ -104,7 +104,7 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 
 1. **不要在别的机型 / 别的内核版本上跑 `ksu-restore.sh` 或 `ksu-load`。** 符号地址和结构体偏移全是对着 `5.15.194-android13-8-gd599c0bde165` 定的，别的内核大概率 **oops / 黑屏 / 反复重启**，而且没有对应的恢复手段。
 2. **不要手动 `insmod lkm/ksu-a13.ko`。** 它必须先经 `ksu-load` 做 KASLR 重定位；直接 insmod 必失败或崩。
-3. **不要加载 `lkm/ksu-a13.orig.ko`。** 那是没打补丁的对照文件，偏移不对，加载就崩。
+3. **不要加载 `lkm/ksu-a13.orig.ko`。** 那是上游官方未改动的原始对照文件，偏移不对，加载就崩。
 4. **不要把 `exploit/` 里的 C 代码当成品跑。** 它们只是源码；`ksu-load` 才是可执行文件（Release 里有编译好的）。
 5. **不要在非 adb shell（uid 2000）身份下跑 `ksu-restore.sh`。** 脚本会直接拒绝：`请从 adb shell 执行本脚本`。
 6. **不要在没有备用电脑 / 能进 fastboot 之前就乱改系统分区。** 本项目全程不写系统分区（dm-verity + erofs 只读，本来也写不了），只需要 `/data/local/tmp` 与 `/data/adb`。

@@ -2,7 +2,7 @@
 *.o
 *.out
 *.log
-ksu-load
+/ksu-load
 /exp
 build/
 
@@ -15,3 +15,9 @@ dump*.txt
 # local
 .DS_Store
 docs/WRITEUP.md
+
+# android app build
+app/.gradle/
+app/local.properties
+app/build/
+app/app/build/
