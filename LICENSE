@@ -1,0 +1,29 @@
+# 混合许可声明（Mixed License）
+
+Copyright (c) 2026 软小寒
+
+适用版本：自 **v1.0.0** 起。
+
+本仓库自 v1.0.0 起采用**分层许可**，不是单一开源协议。不同目录和文件按以下许可执行：
+
+## 1. 原创文档 —— CC BY-NC-SA 4.0
+
+- 适用范围：`README.md`、`docs/USAGE.md`、`docs/FILES.md`、`THIRD_PARTY_NOTICES.md` 等本仓库原创文档。
+- 许可全文：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>
+- 要求：保留署名 `Copyright (c) 2026 软小寒` 和本仓库来源；**不得用于商业目的**；修改后的文档须以相同协议共享。
+
+## 2. 原创代码 —— PolyForm Noncommercial 1.0.0
+
+- 适用范围：`scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`，以及 `app/` 中本仓库原创的 Java / Kotlin / Gradle 代码和配置（**不含** `app/app/src/main/assets/` 内置的 GPL-2.0 二进制和内核模块）。
+- 许可全文：<https://polyformproject.org/licenses/noncommercial/1.0.0/>
+- 要求：仅限**非商业用途**；商业使用必须取得作者书面授权（联系方式见 `README.md`）。
+
+## 3. 上游及第三方组件 —— 保持原协议
+
+- `exploit/`、`lkm/`、`ksu-load`、`ksu-a13.ko`、`ksud`、`kernel-syms.txt`、内核产物等：**GPL-2.0-only / GPL-2.0** 或各自原协议，**不是本 LICENSE 第 1、2 条授权的范围**。
+- 完整清单、版权归属和源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+- 文件头带 SPDX 标注的，以文件头 SPDX 为准；第三方组件以 `THIRD_PARTY_NOTICES.md` 为准。
+
+---
+
+**一句话：原创文档 CC BY-NC-SA 4.0，原创代码 PolyForm Noncommercial 1.0.0，上游 GPL 部分保持 GPL-2.0。**
