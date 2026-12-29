@@ -13,7 +13,7 @@
 | 范围 | 文件 / 目录 | 协议 | 版权 / 来源 | 能不能商用 / 修改后怎么发 |
 |---|---|---|---|---|
 | **本仓库原创文档** | `README.md`、`docs/`、`THIRD_PARTY_NOTICES.md`、`LICENSE` | **CC BY-NC-SA 4.0**（见根目录 `LICENSE`） | Copyright (c) 2026 软小寒 | 非商业使用、修改、再分发；必须署名并以相同协议共享；**禁止商用** |
-| **本仓库原创代码** | `scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`、`app/` 中原创 Java/Kotlin/Gradle 代码与配置（不含 assets 内 GPL 二进制） | **PolyForm Noncommercial 1.0.0**（见根目录 `LICENSE`） | Copyright (c) 2026 软小寒 | 仅限非商业使用；商业使用须取得作者书面授权 |
+| **本仓库原创代码** | `scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`、`softrestart.sh`、`app/` 中原创 Java/Kotlin/Gradle 代码与配置（不含 assets 内 GPL 二进制） | **PolyForm Noncommercial 1.0.0**（见根目录 `LICENSE`） | Copyright (c) 2026 软小寒 | 仅限非商业使用；商业使用须取得作者书面授权 |
 | **派生自上游的研究代码** | `exploit/exp.c`、`exploit/ko_patch.c`、`exploit/ksu_boot.c`、`exploit/ksu_boot.h`、`exploit/vuln_precheck.h` | **GPL-2.0-only**（文件头 SPDX 已标注） | Copyright (C) 2026 woshigenm，由软小寒修改适配 NDL-W09 | 可以自由使用、修改、再分发；**再分发修改版必须同样以 GPL-2.0 开源并保留版权声明** |
 | **KernelSU 内核模块** | `lkm/ksu-a13.ko`（已打结构体补丁）、`lkm/ksu-a13.orig.ko`（上游官方原始构建产物，SHA-256 `d28d9aef…`，仅作对照） | **GPL-2.0** | KernelSU / SukiSU-Nova v3.0.0，Copyright (C) KernelSU 作者及贡献者 | 遵循 GPL-2.0；对应源码见下方第 4 节 |
 | **内核符号表数据** | `lkm/kernel-syms.txt` | **GPL-2.0**（随内核符号数据） | 由本机 `vmlinux` 提取，只有符号名与地址，不含设备私有数据 | 属于内核衍生的数据表，随本项目按 GPL-2.0 对待 |
@@ -37,6 +37,7 @@
 - `scripts/ksu-restore.sh`（设备端一键恢复脚本）
 - `scripts/ksu-grant.c`（小工具：reboot magic 拿 fd + ioctl `GRANT_ROOT`）
 - `scripts/ksu-setlabel.c`（小工具：给文件打 `u:object_r:ksu_file:s0` 标签）
+- `softrestart.sh`（设备端软重启脚本）
 - `app/` 中本仓库原创的 Java / Kotlin / Gradle 代码和配置（**不含** `app/app/src/main/assets/` 内置的 GPL-2.0 二进制和内核模块）
 - 仅限**非商业用途**；商业使用必须取得作者书面授权（联系方式见 `README.md`）。
 - 许可全文：<https://polyformproject.org/licenses/noncommercial/1.0.0/>

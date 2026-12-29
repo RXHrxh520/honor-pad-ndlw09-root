@@ -178,6 +178,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 | `exploit/` | CVE-2026-99491 利用与 KernelSU 串接源码（`exp.c`、`ksu_boot.c`、`ko_patch.c`、`ksu_boot.h`、`vuln_precheck.h`） |
 | `lkm/` | 已适配本机内核的 `ksu-a13.ko`、上游官方未改动的原始对照 `ksu-a13.orig.ko`（SHA-256 `d28d9aef…`）、内核符号表 `kernel-syms.txt` |
 | `scripts/` | 设备端恢复脚本 `ksu-restore.sh`，辅助工具 `ksu-grant.c`、`ksu-setlabel.c` |
+| `softrestart.sh` | 设备端软重启脚本：只重启 Android 用户态并保留内核模块，日志写入 `/data/local/tmp/ksu-soft.log` |
 | `app/` | Android 一键 App（minSdk 29 / targetSdk 37，Shizuku 本地执行）|
 | `docs/` | 使用手册 `USAGE.md`、文件说明 `FILES.md`（过程复盘 `WRITEUP.md` 不公开） |
 | `README.md` | 本页 |
@@ -202,7 +203,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
    - 商业使用须取得作者书面授权。
 
 2. **我们自己的代码 —— PolyForm Noncommercial 1.0.0（禁止商用）**
-   - `scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`，以及 `app/` 中原创 Java / Kotlin / Gradle 代码与配置（不含 assets 内置 GPL 二进制和内核模块）；
+   - `scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`、`softrestart.sh`，以及 `app/` 中原创 Java / Kotlin / Gradle 代码与配置（不含 assets 内置 GPL 二进制和内核模块）；
    - 仅限非商业用途；商业使用须取得作者书面授权；
    - 混合许可总览及官方链接见根目录 [`LICENSE`](LICENSE)。
 

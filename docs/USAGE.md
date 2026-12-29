@@ -208,7 +208,7 @@ STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kern
   su -M -c 'nohup sh -c "/data/adb/modules/zygisksu/bin/zygiskd exit 2>/dev/null; sleep 1; stop; sleep 5; /data/adb/ksu/bin/ksud post-fs-data; start; /data/adb/ksu/bin/ksud services; sleep 10; /data/adb/ksu/bin/ksud boot-completed" >/data/local/tmp/ksu-soft.log 2>&1 &'
   ```
 
-  这条命令会依次退出 `zygiskd`、停止并重新启动 Android 用户态，然后按 `post-fs-data` → `services` → `boot-completed` 的顺序恢复 `ksud` 服务；日志写入 `/data/local/tmp/ksu-soft.log`。执行后先等十几秒再操作设备，失败时查看该日志。旧的 `ksud soft-reboot` 写法已过时，不要再用。
+  这条命令会依次退出 `zygiskd`、停止并重新启动 Android 用户态，然后按 `post-fs-data` → `services` → `boot-completed` 的顺序恢复 `ksud` 服务；日志写入 `/data/local/tmp/ksu-soft.log`。执行后先等十几秒再操作设备，失败时查看该日志。旧的 `ksud soft-reboot` 写法已过时，不要再用。仓库根目录的 `softrestart.sh` 就是这条命令的脚本版，推到设备后可直接执行 `sh /data/local/tmp/softrestart.sh`。
 - **真要重启平板**：重启后 root 必丢（模块是内存态），按第 3 节跑一遍脚本即可，**不需要重新推送文件**（`/data/local/tmp` 里的四件套一直都在）。
 - **升级系统前请先别升**：内核一换全部作废；本方案不随系统升级适配。
 

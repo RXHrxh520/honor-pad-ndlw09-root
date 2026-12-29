@@ -14,7 +14,7 @@ Copyright (c) 2026 软小寒
 
 ## 2. 原创代码 —— PolyForm Noncommercial 1.0.0
 
-- 适用范围：`scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`，以及 `app/` 中本仓库原创的 Java / Kotlin / Gradle 代码和配置（**不含** `app/app/src/main/assets/` 内置的 GPL-2.0 二进制和内核模块）。
+- 适用范围：`scripts/ksu-restore.sh`、`scripts/ksu-grant.c`、`scripts/ksu-setlabel.c`、`softrestart.sh`，以及 `app/` 中本仓库原创的 Java / Kotlin / Gradle 代码和配置（**不含** `app/app/src/main/assets/` 内置的 GPL-2.0 二进制和内核模块）。
 - 许可全文：<https://polyformproject.org/licenses/noncommercial/1.0.0/>
 - 要求：仅限**非商业用途**；商业使用必须取得作者书面授权（联系方式见 `README.md`）。
 

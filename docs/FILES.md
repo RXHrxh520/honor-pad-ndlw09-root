@@ -84,6 +84,7 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 | `docs/FILES.md` | **本文件**：逐文件说明 + 哪些能跑哪些不能跑 | — | CC BY-NC-SA 4.0 |
 | `THIRD_PARTY_NOTICES.md` | **协议适用范围**：本仓库原创部分与上游 GPL-2.0 等第三方许可分开写 | — | CC BY-NC-SA 4.0 |
 | `LICENSE` | 混合许可总览：原创文档 CC BY-NC-SA 4.0、原创代码 PolyForm Noncommercial 1.0.0，自 v1.0.0 起生效 | — | 混合许可声明 |
+| `softrestart.sh` | **设备端软重启脚本**：只重启 Android 用户态，保留内核模块；日志写入 `/data/local/tmp/ksu-soft.log` | 需要当前已有 `su` 可用；重启期间会短暂断连 | PolyForm Noncommercial 1.0.0 |
 | `.gitignore` | 忽略构建产物与本地日志（含未公开的 `docs/WRITEUP.md`） | — | — |
 
 ---
