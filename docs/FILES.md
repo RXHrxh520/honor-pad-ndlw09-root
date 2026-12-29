@@ -93,7 +93,7 @@ $NDK/aarch64-linux-android24-clang -O2 -g -fPIE -pie \
 
 | 附件 | 干什么的 | 什么时候用 | 风险 |
 |---|---|---|---|
-| `Ndlw09TempRoot-v1.0.0-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件；含独立「④ 登记管理器」按钮 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
+| `Ndlw09TempRoot-v1.0.0-signed.apk` | **一键 App（最新签名包）**：包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk 29 / targetSdk 37，内置全部运行文件；含独立「④ 登记管理器」与「⑤ 软重启（保留 Root）」按钮 | 不想连电脑 / 想用 Shizuku 本机一键执行时安装 | 低（界面先确认再执行） |
 | `ksu-root-files.zip` | **四件套 + 首次部署辅助**：`ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`，以及 `ksud`、`ksu-grant`、`ksu-setlabel`、`使用说明.txt` | 想直接恢复 root：解压后四件套 push 到 `/data/local/tmp/`；首次部署再把 3 个辅助文件推过去 | 低（按手册执行） |
 | `honor-pad-ndlw09-root-v1.0.0-source.tar.gz` | 与 `main` 分支一致的完整源码归档 | 离线查看 / 复查构建 | ⚪ 只读 |
 | `SHA256SUMS.txt` | 全部 Release 资产的 SHA-256 | 下载后校验完整性 | ⚪ 只读 |

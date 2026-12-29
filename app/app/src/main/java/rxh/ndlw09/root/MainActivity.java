@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
     private ScrollView sv;
     private TextView pillView;
     private TextView valShizuku, valSelinux, valKsu, valBoot;
-    private TextView btnAuth, btnRun, btnOpenMgr, btnRegMgr, btnRefresh;
+    private TextView btnAuth, btnRun, btnOpenMgr, btnRegMgr, btnSoftRestart, btnRefresh;
     private View progressCard;
     private ProgressBar progressBar;
     private TextView stepView, elapsedView, resultView;
@@ -291,9 +291,17 @@ public class MainActivity extends Activity {
         reglp.topMargin = dp(8);
         actCard.addView(btnRegMgr, reglp);
 
+        btnSoftRestart = outlineButton("⑤ 软重启（保留 Root · 不要用管理器自带软重启）");
+        btnSoftRestart.setOnClickListener(v -> confirmSoftRestart());
+        LinearLayout.LayoutParams softlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        softlp.topMargin = dp(8);
+        actCard.addView(btnSoftRestart, softlp);
+
         TextView tip = new TextView(this);
         tip.setText("先用 Shizuku App 启动服务（无线调试 / 本地 adb），再点 ① 授权；全程不联网、不依赖远程 adb。\n" +
-                "若 ③ 打开管理器后显示「未安装」，点 ④ 登记管理器，再强行停止并重新打开管理器。");
+                "若 ③ 打开管理器后显示「未安装」，点 ④ 登记管理器，再强行停止并重新打开管理器。\n" +
+                "需要软重启请点 ⑤；不要使用 SukiSU 管理器自带的软重启（本机型会导致启动失败 / 绿屏）。");
         tip.setTextSize(11);
         tip.setTextColor(C_SUB);
         tip.setLineSpacing(dp(2), 1f);
@@ -919,6 +927,64 @@ public class MainActivity extends Activity {
                     } else {
                         new AlertDialog.Builder(MainActivity.this)
                                 .setTitle("登记未成功")
+                                .setMessage(TextUtils.isEmpty(fOut) ? "详见日志" : fOut)
+                                .setPositiveButton("知道了", null).show();
+                    }
+                });
+            }
+        });
+    }
+
+
+    /** 独立按钮：只重启 Android 用户态，保留内核模块。 */
+    private void confirmSoftRestart() {
+        if (running.get()) { toast("正在运行中，请等待"); return; }
+        if (!shizukuReady() || !shizukuGranted()) {
+            appendLog("[-] 请先点 ① 授权 Shizuku\n");
+            ensureShizuku(true);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("确认软重启？")
+                .setMessage("只重启 Android 用户态并保留内核模块。\n\n" +
+                        "不要使用 SukiSU 管理器自带的软重启，本机型会导致启动失败 / 绿屏。\n" +
+                        "执行后设备会短暂断连，请等待十几秒。日志：/data/local/tmp/ksu-soft.log")
+                .setPositiveButton("软重启", (d, w) -> doSoftRestart())
+                .setNegativeButton("取消", null).show();
+    }
+
+    private void doSoftRestart() {
+        if (!running.compareAndSet(false, true)) return;
+        btnSoftRestart.setAlpha(0.5f);
+        appendLog("\n========== 软重启 ==========\n");
+        bg.execute(() -> {
+            boolean ok = false;
+            String out = "";
+            try {
+                String su = runSimple("timeout 3 /system/bin/su -c id 2>/dev/null | head -1").trim();
+                if (!su.contains("uid=0")) {
+                    appendLog("[-] su 不可用：" + su + "\n");
+                    toast("请先点 ② 获取临时 Root，再点 ⑤ 软重启");
+                    return;
+                }
+                String cmd = "/system/bin/su -M -c 'nohup sh -c \"/data/adb/modules/zygisksu/bin/zygiskd exit 2>/dev/null; sleep 1; stop; sleep 5; /data/adb/ksu/bin/ksud post-fs-data; start; /data/adb/ksu/bin/ksud services; sleep 10; /data/adb/ksu/bin/ksud boot-completed\" >/data/local/tmp/ksu-soft.log 2>&1 &'";
+                out = runSimple(cmd).trim();
+                ok = true;
+                appendLog("[+] 已发送软重启请求，等待系统恢复。\n" + (out.isEmpty() ? "" : out + "\n"));
+            } catch (Throwable t) {
+                appendLog("[-] 软重启异常: " + t + "\n");
+                out = String.valueOf(t);
+            } finally {
+                final boolean fOk = ok;
+                final String fOut = out;
+                running.set(false);
+                ui.post(() -> {
+                    btnSoftRestart.setAlpha(1f);
+                    if (fOk) {
+                        toast("已发送软重启请求，等待系统恢复");
+                    } else {
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("软重启未执行")
                                 .setMessage(TextUtils.isEmpty(fOut) ? "详见日志" : fOut)
                                 .setPositiveButton("知道了", null).show();
                     }
