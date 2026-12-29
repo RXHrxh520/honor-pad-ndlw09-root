@@ -46,13 +46,18 @@
 >
 > **协议分三层**：本仓库原创文档用 **CC BY-NC-SA 4.0**，原创代码用 **PolyForm Noncommercial 1.0.0**（均禁止商用，商用需授权）；`exploit/`、`lkm/` 等来自上游开源项目的部分保持各自原有协议（GPL-2.0 等）。自 **v1.0.0** 起生效 —— 详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
+> [!WARNING]
+> **不要使用 SukiSU 管理器自带的「软重启」功能。** 该功能不适用于本机型，会导致系统启动失败、绿屏，且模块无法挂载。
+>
+> 需要软重启请使用仓库根目录的 `softrestart.sh`，或手动执行文档中的软重启命令。执行时需要 root 权限；如果在管理器中执行，请勾选 root。若执行失败，请将文件移到 `/data/local/tmp` 后再执行；`/data/local/tmp` 中的文件非必要尽量不要删除。
+
 ## 这是干什么用的
 
 这台荣耀平板 X8a 的 Bootloader 是锁死的，`/system` 是 erofs + dm-verity 只读分区 —— 常规的「刷个改过的 boot.img」「装个 Magisk」这条路**走不通**，也没有任何现成的、针对这台机器内核版本的 root 方案。
 
 本项目把一路调通的**运行期 late-load 方案**完整固化下来：
 
-- 用 **CVE-2026-99491** 拿到内核任意写，通过 AVC 决策节点临时放行 `finit_module`（SELinux 全程保持 Enforcing）；
+- 用 **CVE-2026-99491** 获得受控的有限内核写原语（可定向写入固定 8 字节模式，不是任意地址任意值写），通过 AVC 决策节点临时放行 `finit_module`（SELinux 全程保持 Enforcing）；
 - 把已适配本机内核的 **KernelSU 模块**（SukiSU-Nova v3.0.0 的 `android13-5.15` ko，已打三处结构体偏移补丁）灌进内核；
 - 管理器正常授权，`su -c id` 变 `uid=0(root) / u:r:ksu:s0`，得到**真 root**。
 
@@ -71,7 +76,7 @@
 
 ## 它是怎么工作的（一步看懂）
 
-1. **触发漏洞**：CVE-2026-99491，HID wacom sibling `input_dev` 的 UAF，从 `shell` 域经 `/dev/uhid` 触发，拿到内核任意写；
+1. **触发漏洞**：CVE-2026-99491，Wacom HID 驱动 UAF。通过 `/dev/uhid` 创建一对满足配对关系的虚拟触控/手写笔 `input_dev`，销毁其中一个后 `wacom_shared` 中对应指针未清空，形成悬垂指针；堆喷伪造 `input_dev` 占据已释放对象，再向存活设备注入事件，沿悬垂指针操作伪造结构，获得**受控的有限内核写原语**——可对指定内核地址写入固定 8 字节模式（如切换事件字或 8 字节 0），不是任意地址任意值写；
 2. **放行加载**：不修改 `selinux_state`，而是把 `selinux_capable` / `selinux_kernel_read_file` 拒绝时生成的 AVC 决策节点标成 `AVD_FLAGS_PERMISSIVE`，只放行本次模块加载（SELinux 保持 Enforcing）；同时清 `sig_enforce` / `modules_disabled`；
 3. **适配模块**：上游 `android13-5.15` 的 ko 与这颗内核结构体布局不一致，补三组偏移 —— ① `inode.i_fsnotify_marks` `0x2c0→0x2a0`；② `task_struct` 整体 `+0x70`（13 组字段映射 + `signal`/`thread_node`/`tasks`/`pid`/`real_parent`/`parent`/`cred`/`comm`）；③ `crypto_shash` 内 `crypto_tfm` `0x80→0x40`（`0x91020261→0x91010261`）；`ko_patch` 按运行时 **KASLR slide** 重写重定位；
 4. **加载 + 收尾**：`finit_module` 成功后模块 init 自动 crown 管理器（uid 自动识别）、`allow_shell=1`；安装 `/data/adb/ksud`（标签 `u:object_r:ksu_file:s0`）并 `ksud install`；
@@ -171,6 +176,11 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 - 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」；若管理器显示「未安装」，点独立按钮「④ 登记管理器」后再重新打开管理器（该按钮只在手动点击时执行，不改分区、不装模块）
 - 脚本遵守「同一次开机只尝试一次」守卫，失败后请重启再试
 
+## LSP / Zygisk 环境建议（个人建议）
+
+- 推荐组合：**Zygisk NEXT 1.5.3 + LSPosed 2.2.3**，直接在 SukiSU 管理器界面安装；该组合已在真机实际运行。
+- 如需选择其他环境，请自行适配；Vector 常规版本安装后不会生效。
+
 ## 仓库结构
 
 | 目录 / 文件 | 内容 |
@@ -225,10 +235,16 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 | [woshigenm/CVE-2026-99491](https://github.com/woshigenm/CVE-2026-99491) | — | 利用链与研究代码来源（本项目在其基础上做全量 kmsg 捕获、多轮偏移修正、KernelSU 串接） | GPL-2.0 |
 | woshigenm/CVE-2026-98260 | — | `ko_patch` 工具最初来源 | MIT |
 | [KernelSU](https://github.com/tiann/KernelSU) | — | 内核级 root 框架 | GPL-2.0 |
-| [SukiSU-Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) | v3.0.0（build 35000） | 提供 `android13-5.15` 内核模块、管理器 APK、`ksud` 用户态 | GPL-2.0 / GPL-3.0 |
+| [SukiSU-Nova](https://github.com/SukiSU-Nova/SukiSU-Nova) | v3.0.0（build 35000；管理器版本号 30000-6） | 提供 `android13-5.15` 内核模块、管理器 APK、`ksud` 用户态 | GPL-2.0 / GPL-3.0 |
 | Linux Kernel | 5.15.194 | 目标内核 | GPL-2.0 |
 
 特别感谢 **woshigenm** 公开的 CVE-2026-99491 研究与利用代码 —— 没有那份工作，这份适配无从谈起。
+
+## 项目性质与声明
+
+- 本项目仅为个人爱好，不保证其他机型的维护及可使用性。
+- 本项目源码永久公开，不存在闭源版、商业版、付费版或破解版，请认准 GitHub / Gitee 的 `RXHrxh520` 仓库。
+- 本方案不会解锁 Bootloader，也不会关闭 AVB 校验；刷写受保护分区会导致启动失败。该机型解锁密钥保存在荣耀 HMS 本地，在无漏洞攻破的情况下无法篡改，且成本极高。
 
 ## 免责声明
 

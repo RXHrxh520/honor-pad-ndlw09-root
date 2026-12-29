@@ -13,7 +13,7 @@
    │
    └─▶ scripts/ksu-restore.sh        ← 唯一推荐你手动跑的脚本（设备端一键恢复）
           └─▶ ksu-load（由 exploit/ 编译）   ← 真正干活的程序：提权 + 加载模块
-                 ├─▶ exploit/exp.c          （CVE-2026-99491：拿到内核任意写）
+                 ├─▶ exploit/exp.c          （CVE-2026-99491：受控的有限内核写原语）
                  ├─▶ exploit/vuln_precheck.h（执行前检查内核版本/环境）
                  ├─▶ exploit/ko_patch.c     （按 KASLR slide 修 ko 重定位）
                  └─▶ exploit/ksu_boot.c     （加载 lkm/ksu-a13.ko + 派发 GRANT_ROOT）
@@ -35,7 +35,7 @@
 
 | 文件 | 干什么的 | 能不能直接跑 | 风险等级 | 许可 |
 |---|---|---|---|---|
-| `exploit/exp.c` | **主程序**。先触发 CVE-2026-99491（wacom HID 的 `input_dev` UAF），拿到内核任意写；再通过 AVC 决策节点临时放行 `finit_module` 并清模块签名检查，把 `ksu-a13.ko` 灌进内核 | ❌ 是源码不是程序，需要先编译成 `ksu-load` | 🔶 中：会灌内核模块；SELinux 保持 Enforcing，环境不匹配时有小概率内核 panic / 重启 | GPL-2.0-only |
+| `exploit/exp.c` | **主程序**。先触发 CVE-2026-99491（wacom HID 的 `input_dev` UAF），获得受控的有限内核写原语（定向固定 8 字节写，非任意地址任意值写）；再通过 AVC 决策节点临时放行 `finit_module` 并清模块签名检查，把 `ksu-a13.ko` 灌进内核 | ❌ 是源码不是程序，需要先编译成 `ksu-load` | 🔶 中：会灌内核模块；SELinux 保持 Enforcing，环境不匹配时有小概率内核 panic / 重启 | GPL-2.0-only |
 | `exploit/vuln_precheck.h` | 被 `exp.c` 引用。跑之前先核对内核版本、`/dev/uhid`、模块签名状态等 | ❌ 头文件，不单独编译 | ⚪ 无（只读检查） | GPL-2.0-only |
 | `exploit/ko_patch.c` | 把 `.ko` 里的符号地址按运行时 **KASLR slide** 重写；`main` 已改名 `ko_patch_cli` 供串接 | ❌ 源码，编进 `ksu-load` | ⚪ 只改内存里的 ko 副本，不写盘 | GPL-2.0-only |
 | `exploit/ksu_boot.c` | **KernelSU 阶段**：把修好的 ko 用 `finit_module` 灌进去、等模块 init、crown 管理器、`GRANT_ROOT` | ❌ 源码，编进 `ksu-load` | 🔶 中：会挂载内核模块 | GPL-2.0-only |

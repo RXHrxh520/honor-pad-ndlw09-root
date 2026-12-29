@@ -37,7 +37,7 @@ ksu-restore.sh     # 一键恢复脚本
 
 1. 先装并打开一次 **SukiSU-Nova v3.0.0 管理器 APK**（见第 0 节准备事项）；
 2. 安装 `Ndlw09TempRoot-v1.0.0-signed.apk`（若装过旧包名 `com.rxhrxh.ndlw09root` 的 v1.0，先卸载旧包）；
-3. 启动 **Shizuku**（已通过无线调试 / 本机 adb 启动并授权；不需要电脑连着，也不需要公网 adb）；
+3. 启动 **Shizuku**（已通过无线调试 / 本机 adb 启动并授权；不需要电脑连着，也不需要公网 adb），并确认 Shizuku 正在运行；
 4. 打开「临时root」→ 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」；
 5. 等待进度条走完：App 会把内置的 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`、`ksud`、`ksu-grant`、`ksu-setlabel` 部署到 `/data/local/tmp` 并执行恢复脚本，完成后明确弹出成功（`uid=0 / u:r:ksu:s0`）或失败原因；
 6. 成功后点「③ 打开管理器」给其他 App 授权；若管理器首页显示「未安装」（实际 root 已生效），点独立按钮「④ 登记管理器」，等提示成功后重新打开管理器，正常会显示「工作中 / 越狱模式」。该按钮只在需要时手动点击，不改分区、不装模块，只写 `/data/adb/ksu/.dynamic_managers`。
@@ -202,6 +202,27 @@ STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kern
 
 ## 8. 日常：怎么少重启
 
+> [!WARNING]
+> **不要使用 SukiSU 管理器自带的「软重启」功能。** 该功能不适用于本机型，会导致系统启动失败、绿屏，且模块无法挂载。需要软重启请使用仓库根目录的 `softrestart.sh`，或执行下面的命令。
+
+### 荣耀重启流程与异常处理
+
+荣耀的重启分为三步：
+
+1. 初始化
+2. 荣耀之光（很短）
+3. 系统启动
+
+冷重启按 1 → 2 → 3 顺序执行，root 权限会丢失；软重启按 2 → 3 顺序执行。
+
+如果第 3 步加载时间异常，可以同时按住电源键与音量下键强制重启。重启后需要重新提权，并删除引起异常的模块；模块文件目录位于 `/data/adb`。
+
+### root 尝试说明
+
+- 每次开机只尝试一次；失败或异常重启后重新获取 root 即可。
+- 实测 10 次开机约 6 次成功，属于正常概率波动。
+- 运行 root 操作前，请确保 Shizuku 正在运行。
+
 - **想重启框架但不想丢 root**：使用下面的软重启命令（只重启 Android 用户态，内核模块保留）：
 
   ```sh
@@ -209,6 +230,8 @@ STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kern
   ```
 
   这条命令会依次退出 `zygiskd`、停止并重新启动 Android 用户态，然后按 `post-fs-data` → `services` → `boot-completed` 的顺序恢复 `ksud` 服务；日志写入 `/data/local/tmp/ksu-soft.log`。执行后先等十几秒再操作设备，失败时查看该日志。旧的 `ksud soft-reboot` 写法已过时，不要再用。仓库根目录的 `softrestart.sh` 就是这条命令的脚本版，推到设备后可直接执行 `sh /data/local/tmp/softrestart.sh`。
+
+  执行 `softrestart.sh` 时需要 root 权限，在管理器中执行请勾选 root。若执行失败，请将文件移到 `/data/local/tmp` 后再执行；`/data/local/tmp` 中的文件非必要尽量不要删除。
 - **真要重启平板**：重启后 root 必丢（模块是内存态），按第 3 节跑一遍脚本即可，**不需要重新推送文件**（`/data/local/tmp` 里的四件套一直都在）。
 - **升级系统前请先别升**：内核一换全部作废；本方案不随系统升级适配。
 
