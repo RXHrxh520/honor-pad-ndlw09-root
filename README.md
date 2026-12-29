@@ -42,7 +42,7 @@
 > - **同一构建内可修 bug 和 App**：只针对这组固件组合修复问题、改进 Android App 与文档（当前 Release：v1.0.0）；
 > - 如果你的内核版本不是 `5.15.194-android13-8-gd599c0bde165`，本仓库的 `.ko`、符号表、偏移补丁**全部不适用**，**请勿套用**，硬跑可能黑屏 / 反复重启。
 >
-> **发布渠道**：只通过 GitHub **RXHrxh520/honor-pad-ndlw09-root** 的 Releases 发布。其它同名仓库、网盘、下载站、镜像站均非本人发布；自行编译请标注「非官方构建」，不要使用官方标识。请核对 Release 发布者与 SHA-256。
+> **发布渠道**：主仓库为 GitHub **RXHrxh520/honor-pad-ndlw09-root**，Gitee 同名仓库作为同步镜像；其它同名仓库、网盘、下载站、镜像站均非本人发布。自行编译请标注「非官方构建」，不要使用官方标识。请核对 Release 发布者与 SHA-256。
 >
 > **协议分三层**：本仓库原创文档用 **CC BY-NC-SA 4.0**，原创代码用 **PolyForm Noncommercial 1.0.0**（均禁止商用，商用需授权）；`exploit/`、`lkm/` 等来自上游开源项目的部分保持各自原有协议（GPL-2.0 等）。自 **v1.0.0** 起生效 —— 详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -81,7 +81,7 @@
 
 ### 第零步：安装管理器 APK 并打开一次
 
-先安装 **[SukiSU-Nova v3.0.0 管理器 APK](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0)**（arm64-v8a，build 35000），安装后**打开一次**。首次部署（新机或恢复出厂后）还需要 `ksud-aarch64-linux-android` 与 `setlabel` 小工具，详见 [docs/USAGE.md 第 5 节](docs/USAGE.md)；Android App 已内置这些文件，可跳过手工部署。
+先安装 **[SukiSU-Nova v3.0.0 管理器 APK](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0)**（arm64-v8a，build 35000），安装后**打开一次**。首次部署（新机或恢复出厂后）还需要 `ksud`（SukiSU-Nova v3.0.0 官方 Release 的 `ksud-aarch64-linux-android`，约 8.7 MB）与 `ksu-setlabel` 小工具，详见 [docs/USAGE.md 第 5 节](docs/USAGE.md)；Android App 已内置这些文件，可跳过手工部署。
 
 > 不装管理器直接跑后面几步，`ensure_ksud()` 会报 `[-] ksu: no manager apk and no /data/adb/ksud`，拿不到 root。
 
@@ -114,7 +114,10 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 以后每次平板重启，**只需要再跑第三步这一条命令**，不用重推文件，也不需要联网。
 
-> 想重启框架又不想丢 root：`su -c "/data/adb/ksud soft-reboot"`（只重启 Android 用户态，内核模块保留）。
+> 想重启框架又不想丢 root：当前使用下面的软重启命令（只重启 Android 用户态，内核模块保留；日志在 `/data/local/tmp/ksu-soft.log`）：
+> ```sh
+> su -M -c 'nohup sh -c "/data/adb/modules/zygisksu/bin/zygiskd exit 2>/dev/null; sleep 1; stop; sleep 5; /data/adb/ksu/bin/ksud post-fs-data; start; /data/adb/ksu/bin/ksud services; sleep 10; /data/adb/ksu/bin/ksud boot-completed" >/data/local/tmp/ksu-soft.log 2>&1 &'
+> ```
 > 首次在新装/重置后的设备上部署、编译、排查、卸载：见 [使用手册 docs/USAGE.md](docs/USAGE.md)。
 
 ## 功能亮点
@@ -232,7 +235,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 - 仅严格适用于 **HONOR Pad X8a（NDL-W09）/ MagicOS 10.0.0.155 / 内核 `5.15.194-android13-8-gd599c0bde165`**；其他机型、系统、内核请勿套用，后果自负。
 - 利用与加载过程存在已知的冻结 / 黑屏 / 自动重启风险；作者不对任何数据丢失、设备损坏、保修失效或账号风险负责。
 - 本项目仅支持 NDL-W09 / MagicOS 10.0.0.155 这一构建，不适配其他机型或版本；同一构建内可能继续修复 bug 与更新 App，但不承诺其他任何维护或支持。
-- 官方发布仅限 GitHub **RXHrxh520** 仓库，其他平台均为转载；厂商内核产物版权归原厂所有。
+- 官方发布与镜像仅限 GitHub / Gitee 的 **RXHrxh520** 仓库，其他平台均为转载；厂商内核产物版权归原厂所有。
 
 ## 联系方式
 

@@ -15,7 +15,7 @@
 - 一台 NDL-W09，系统与内核版本和上面**完全一致**（核对方法见第 1 节）。
 - 打开「开发者选项 → USB 调试」，用数据线连电脑；电脑上 `adb devices` 能看到 `device`。
 - 已安装 **SukiSU-Nova v3.0.0 管理器 APK**（build 35000，arm64-v8a）；日常授权要用。
-- 首次部署（新机或恢复出厂后）还需要：`ksud-aarch64-linux-android`（SukiSU-Nova v3.0.0 官方 Release，约 8.7 MB）与编译好的 `setlabel` 小工具。
+- 首次部署（新机或恢复出厂后）还需要：`ksud`（SukiSU-Nova v3.0.0 官方 Release 的 `ksud-aarch64-linux-android`，约 8.7 MB）与 `ksu-setlabel` 小工具（源码见 `scripts/ksu-setlabel.c`，Release 的 `ksu-root-files.zip` 已附带）。
 
 **电脑侧**
 - 任意装有 `adb` 的电脑（Windows / macOS / Linux 都行，不联网也能用）。
@@ -35,10 +35,10 @@ ksu-restore.sh     # 一键恢复脚本
 
 不想每次连电脑敲 adb，可以直接装 Release 里的 **`Ndlw09TempRoot-v1.0.0-signed.apk`**（包名 `rxh.ndlw09.root`，应用名「临时root」，minSdk Android 10 / targetSdk Android 17）：
 
-1. 先装并打开一次 **SukiSU-Nova v3.0.0 管理器 APK**（同第 0 节第零步）；
+1. 先装并打开一次 **SukiSU-Nova v3.0.0 管理器 APK**（见第 0 节准备事项）；
 2. 安装 `Ndlw09TempRoot-v1.0.0-signed.apk`（若装过旧包名 `com.rxhrxh.ndlw09root` 的 v1.0，先卸载旧包）；
 3. 启动 **Shizuku**（已通过无线调试 / 本机 adb 启动并授权；不需要电脑连着，也不需要公网 adb）；
-4. 打开「临时root」→ 点「① 授权 Shizuku」→ 点「② 获取临时 Root」；
+4. 打开「临时root」→ 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」；
 5. 等待进度条走完：App 会把内置的 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`、`ksud`、`ksu-grant`、`ksu-setlabel` 部署到 `/data/local/tmp` 并执行恢复脚本，完成后明确弹出成功（`uid=0 / u:r:ksu:s0`）或失败原因；
 6. 成功后点「③ 打开管理器」给其他 App 授权；若管理器首页显示「未安装」（实际 root 已生效），点独立按钮「④ 登记管理器」，等提示成功后重新打开管理器，正常会显示「工作中 / 越狱模式」。该按钮只在需要时手动点击，不改分区、不装模块，只写 `/data/adb/ksu/.dynamic_managers`。
 
@@ -138,25 +138,25 @@ adb shell su -c "cat /proc/modules | grep kernelsu"
 日常重启后只跑第 3 节就行。**只有新装系统或恢复出厂后**，需要把用户态 `ksud` 装好：
 
 1. **装管理器**：安装 SukiSU-Nova v3.0.0 APK。
-2. **推 `ksud` 与 `setlabel`**：
+2. **推 `ksud` 与 `ksu-setlabel`**（Release 的 `ksu-root-files.zip` 内文件名就是 `ksud`、`ksu-setlabel`）：
    ```sh
-   adb push ksud-aarch64-linux-android /data/local/tmp/ksud
-   adb push setlabel /data/local/tmp/setlabel
-   adb shell chmod 755 /data/local/tmp/setlabel
+   adb push ksud /data/local/tmp/ksud
+   adb push ksu-setlabel /data/local/tmp/ksu-setlabel
+   adb shell chmod 755 /data/local/tmp/ksu-setlabel
    ```
 3. **先跑一次恢复脚本**加载模块（第 3 节），模块 init 会自动完成 manager crown（uid 自动识别）并设 `allow_shell=1`。
 4. **装 `ksud` 到 `/data/adb` 并打标签**：
    ```sh
    adb shell su -c "mkdir -p /data/adb /data/adb/ksu/bin"
    adb shell su -c "cp /data/local/tmp/ksud /data/adb/ksud"
-   adb shell /data/local/tmp/setlabel /data/adb/ksud u:object_r:ksu_file:s0
+   adb shell /data/local/tmp/ksu-setlabel /data/adb/ksud u:object_r:ksu_file:s0
    adb shell su -c "chmod 755 /data/adb/ksud"
    adb shell su -c "/data/adb/ksud install"
    ```
    `ksud install` 会把 `ksud`、`su`、`resetprop`、`busybox`、`bootctl` 放到 `/data/adb/ksu/bin/`，并建立 `su` 入口。
 5. 再次验证第 4 节的三条命令。
 
-> 如果你不想自己编 `setlabel`，它只有几十行（`scripts/ksu-setlabel.c`），编译命令和第 7 节一样。
+> 如果你不想自己编 `ksu-setlabel`，它只有几十行（`scripts/ksu-setlabel.c`），编译命令和第 7 节一样。
 
 ---
 
@@ -168,7 +168,7 @@ adb shell su -c "cat /proc/modules | grep kernelsu"
 | `[!] 请从 adb shell 执行本脚本（当前 uid=xxx）` | 不是 adb shell（uid 2000）身份 | 请改用本项目 App 一键执行，或直接 `adb shell sh /data/local/tmp/ksu-restore.sh`；不要用第三方手机终端 App 直接跑脚本 |
 | 加载后黑屏 / 冻结 / 自动重启 | 内核环境不一致，或模块加载窗口撞上系统忙时 | **等它自己恢复（或长按电源键+音量下强制重启）**，重启后核对版本，再跑一次；连续多次失败不要再试 |
 | `su` 能用但管理器显示未授权 | `GRANT_ROOT` 没发出去 / 管理器包名没被识别 | 先确认 `su -c id` 是 `u:r:ksu:s0`；再重新跑一次恢复脚本；仍不行看第 5 节 `ksud install` |
-| `ksud install` 报权限 / 标签错误 | `/data/adb/ksud` 的 SELinux 标签没打对 | 重新执行 `setlabel ... u:object_r:ksu_file:s0` 再 install |
+| `ksud install` 报权限 / 标签错误 | `/data/adb/ksud` 的 SELinux 标签没打对 | 重新执行 `ksu-setlabel /data/adb/ksud u:object_r:ksu_file:s0` 再 install |
 | `finit_module` 报 `Operation not permitted` | 能力检查的 AVC 节点未命中 / 模块签名检查没被关掉 | 重跑整条脚本，不要只手动 insmod |
 | 设备上 `/data/local/tmp/ksu-load` 是旧版 | 老版本 `ksu-load` 打印前缀是 `exp_ndl3` | 从 Release 重新 push 新的 `ksu-load`（打印 `ksu-load start`）即可 |
 
@@ -202,7 +202,13 @@ STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kern
 
 ## 8. 日常：怎么少重启
 
-- **想重启框架但不想丢 root**：用 `su -c "/data/adb/ksud soft-reboot"`，它只重启 Android 用户态，内核模块还挂着。
+- **想重启框架但不想丢 root**：使用下面的软重启命令（只重启 Android 用户态，内核模块保留）：
+
+  ```sh
+  su -M -c 'nohup sh -c "/data/adb/modules/zygisksu/bin/zygiskd exit 2>/dev/null; sleep 1; stop; sleep 5; /data/adb/ksu/bin/ksud post-fs-data; start; /data/adb/ksu/bin/ksud services; sleep 10; /data/adb/ksu/bin/ksud boot-completed" >/data/local/tmp/ksu-soft.log 2>&1 &'
+  ```
+
+  这条命令会依次退出 `zygiskd`、停止并重新启动 Android 用户态，然后按 `post-fs-data` → `services` → `boot-completed` 的顺序恢复 `ksud` 服务；日志写入 `/data/local/tmp/ksu-soft.log`。执行后先等十几秒再操作设备，失败时查看该日志。旧的 `ksud soft-reboot` 写法已过时，不要再用。
 - **真要重启平板**：重启后 root 必丢（模块是内存态），按第 3 节跑一遍脚本即可，**不需要重新推送文件**（`/data/local/tmp` 里的四件套一直都在）。
 - **升级系统前请先别升**：内核一换全部作废；本方案不随系统升级适配。
 
@@ -229,4 +235,4 @@ STAGE=5 NO_KMSGLOG=1 ./ksu-load --spray 2048 --cpu 3 --syms /data/local/tmp/kern
 
 ---
 
-*本手册最后更新：2026-12-24*
+*本手册最后更新：2026-12-30*
