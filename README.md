@@ -259,6 +259,5 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 - 项目仓库：<https://github.com/RXHrxh520/honor-pad-ndlw09-root>
 - Release：<https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest>
 - 作者 QQ：406992556
-- 交流群：235492286（QQ）
 
 > 觉得有用的话，点个 Star 就是最大的支持 ⭐
