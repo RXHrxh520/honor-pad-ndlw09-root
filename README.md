@@ -173,7 +173,7 @@ adb shell sh /data/local/tmp/ksu-restore.sh
 
 - 下载：最新签名 APK（包名 `rxh.ndlw09.root`，应用名「临时root」）见 [Releases](https://github.com/RXHrxh520/honor-pad-ndlw09-root/releases/latest)
 - 构建：`cd app && gradle assembleRelease`（需 Android SDK Platform 37、JDK 17+、Gradle 9.8+；正式签名配置放 `app/local.properties`，模板见 `app/local.properties.example`）
-- 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」；若管理器显示「未安装」，点独立按钮「④ 登记管理器」后再重新打开管理器（该按钮只在手动点击时执行，不改分区、不装模块）；需要保留 Root 重启用户态时点「⑤ 软重启」，不要用管理器自带的软重启
+- 使用：启动 Shizuku → 打开 App → 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」→ 成功后点「③ 打开管理器」；若管理器显示「未安装」，点独立按钮「④ 登记管理器」后再重新打开管理器（该按钮只在手动点击时执行，不改分区、不装模块）；需要保留 Root 重启用户态时点「⑤ 软重启」；已成功获取 Root 后直接点 ⑤ 即可，不需要再点 ②；不要用管理器自带的软重启
 - 脚本遵守「同一次开机只尝试一次」守卫，失败后请重启再试
 
 ## LSP / Zygisk 环境建议（个人建议）

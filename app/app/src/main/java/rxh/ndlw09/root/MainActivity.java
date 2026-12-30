@@ -67,6 +67,11 @@ public class MainActivity extends Activity {
     private static final String MANAGER_CERT_SIZE = "860";
     private static final String MANAGER_CERT_SHA256 =
             "947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef";
+    private static final String SOFT_RESTART_CMD =
+            "su -M -c 'nohup sh -c \"/data/adb/modules/zygisksu/bin/zygiskd exit 2>/dev/null; " +
+            "sleep 1; stop; sleep 5; /data/adb/ksu/bin/ksud post-fs-data; start; " +
+            "/data/adb/ksu/bin/ksud services; sleep 10; /data/adb/ksu/bin/ksud boot-completed\" " +
+            ">/data/local/tmp/ksu-soft.log 2>&1 &'";
 
     private static final int C_BG = 0xFFF4F6FB;
     private static final int C_INK = 0xFF0F172A;
@@ -947,6 +952,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("确认软重启？")
                 .setMessage("只重启 Android 用户态并保留内核模块。\n\n" +
+                        "当前 Root 已经生效时直接执行，不需要再点 ②。\n" +
                         "不要使用 SukiSU 管理器自带的软重启，本机型会导致启动失败 / 绿屏。\n" +
                         "执行后设备会短暂断连，请等待十几秒。日志：/data/local/tmp/ksu-soft.log")
                 .setPositiveButton("软重启", (d, w) -> doSoftRestart())
@@ -961,16 +967,20 @@ public class MainActivity extends Activity {
             boolean ok = false;
             String out = "";
             try {
-                String su = runSimple("timeout 3 /system/bin/su -c id 2>/dev/null | head -1").trim();
-                if (!su.contains("uid=0")) {
-                    appendLog("[-] su 不可用：" + su + "\n");
-                    toast("请先点 ② 获取临时 Root，再点 ⑤ 软重启");
-                    return;
+                // 不再先执行 `su -c id` 探测：Root 已经生效时，这个额外探测也可能
+                // 被管理器授权弹窗拖过 3 秒，被误判成“没有 Root”并把人赶回 ②。
+                // 直接执行软重启命令，由 su 自己判断当前是否已授权。
+                CmdResult r = exec(new String[]{"sh", "-c", "(" + SOFT_RESTART_CMD + ") 2>&1"},
+                        null, 30000);
+                out = r.out.trim();
+                if (r.code == 0 && !out.contains("Permission denied")
+                        && !out.contains("not allowed")) {
+                    ok = true;
+                    appendLog("[+] 已发送软重启请求，等待系统恢复。\n" +
+                            (out.isEmpty() ? "" : out + "\n"));
+                } else {
+                    appendLog("[-] 软重启命令失败（退出码 " + r.code + "）：" + out + "\n");
                 }
-                String cmd = "/system/bin/su -M -c 'nohup sh -c \"/data/adb/modules/zygisksu/bin/zygiskd exit 2>/dev/null; sleep 1; stop; sleep 5; /data/adb/ksu/bin/ksud post-fs-data; start; /data/adb/ksu/bin/ksud services; sleep 10; /data/adb/ksu/bin/ksud boot-completed\" >/data/local/tmp/ksu-soft.log 2>&1 &'";
-                out = runSimple(cmd).trim();
-                ok = true;
-                appendLog("[+] 已发送软重启请求，等待系统恢复。\n" + (out.isEmpty() ? "" : out + "\n"));
             } catch (Throwable t) {
                 appendLog("[-] 软重启异常: " + t + "\n");
                 out = String.valueOf(t);
