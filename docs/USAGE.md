@@ -40,7 +40,7 @@ ksu-restore.sh     # 一键恢复脚本
 3. 启动 **Shizuku**（已通过无线调试 / 本机 adb 启动并授权；不需要电脑连着，也不需要公网 adb），并确认 Shizuku 正在运行；
 4. 打开「临时root」→ 点「① 授权 Shizuku」→ 点「② 一键获取临时 Root」；
 5. 等待进度条走完：App 会把内置的 `ksu-load`、`ksu-a13.ko`、`kernel-syms.txt`、`ksu-restore.sh`、`ksud`、`ksu-grant`、`ksu-setlabel` 部署到 `/data/local/tmp` 并执行恢复脚本，完成后明确弹出成功（`uid=0 / u:r:ksu:s0`）或失败原因；
-6. 成功后点「③ 打开管理器」给其他 App 授权；若管理器首页显示「未安装」（实际 root 已生效），点独立按钮「④ 登记管理器」，等提示成功后重新打开管理器，正常会显示「工作中 / 越狱模式」。该按钮只在需要时手动点击，不改分区、不装模块，只写 `/data/adb/ksu/.dynamic_managers`。需要软重启时点「⑤ 软重启」，它只重启 Android 用户态并保留 Root；已成功获取 Root 后直接点 ⑤ 即可，不需要再点 ②；不要使用 SukiSU 管理器自带的软重启。
+6. 成功后点「③ 打开管理器」给其他 App 授权；若管理器首页显示「未安装」（实际 root 已生效），点独立按钮「④ 登记管理器」，等提示成功后重新打开管理器，正常会显示「工作中 / 越狱模式」。该按钮只在需要时手动点击，不改分区、不装模块，只写 `/data/adb/ksu/.dynamic_managers`。需要软重启时使用仓库根目录的 `softrestart.sh`（或手动执行文档中的软重启命令），它只重启 Android 用户态并保留 Root；不要使用 SukiSU 管理器自带的软重启。
 
 注意：
 - App **内置全部所需文件**，不需要你再手工 push 四件套或单独找 `ksud`；
